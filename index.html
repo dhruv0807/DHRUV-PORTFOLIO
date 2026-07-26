@@ -552,14 +552,14 @@ function drawBootLog(){
   ctx.strokeStyle = "rgba(244,162,89,0.15)"; ctx.lineWidth=2; ctx.strokeRect(20,20,984,660);
   ctx.font = "600 30px ui-monospace, monospace";
   ctx.fillStyle = "#f4a259";
-  ctx.fillText("BOOT_LOG.sys", 50, 90);
+  ctx.fillText("BUILD_HISTORY.log", 50, 90);
   ctx.font = "18px ui-monospace, monospace";
   const lines = [
-    ["2022", "enrolled — Computer Engineering (AI & ML)"],
-    ["2023", "first production UI shipped — learned to care about the 2px"],
-    ["2024", "MetroFlow — realtime flow visualization tool, built solo"],
-    ["2025", "went deep on Blender + 3D pipelines for the web"],
-    ["2026", "compiling DHRUV_OS — this room"],
+    ["2014", "Discovered game modding and became obsessed with how games worked."],
+    ["2017", "Built my first HTML website and realized creating things on the web was fun."],
+    ["2020", "During the COVID lockdown, I started learning HTML & Markdown and spent countless hours experimenting."],
+    ["2024", "Learned Figma in just 24 hours for a design hackathon and discovered UI/UX design."],
+    ["2025", "Started Computer Engineering (AI & ML) and began building projects across AI, web, 3D and design."]
   ];
   let y = 170;
   lines.forEach(([year,text])=>{
