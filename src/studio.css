@@ -179,26 +179,26 @@ html:has(.studio-index[open]) {
   border-radius: 14px;
   box-shadow: none;
 }
-.story section:nth-child(n + 2):nth-child(-n + 5) > div > div:first-child {
+.story section:nth-child(n + 2):nth-child(-n + 6) > div > div:first-child {
   font: 500 14px Outfit;
   letter-spacing: 0.02em;
   text-transform: none;
   color: #98c6c2;
   margin-bottom: 16px;
 }
-.story section:nth-child(n + 3):nth-child(-n + 5) > div > div:first-child span {
+.story section:nth-child(n + 3):nth-child(-n + 6) > div > div:first-child span {
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
   text-transform: none;
 }
 .story
-  section:nth-child(n + 3):nth-child(-n + 5)
+  section:nth-child(n + 3):nth-child(-n + 6)
   > div
   > div:first-child
   > span
   + span,
-.story section:nth-child(n + 3):nth-child(-n + 5) > div > p.font-mono-code {
+.story section:nth-child(n + 3):nth-child(-n + 6) > div > p.font-mono-code {
   display: none;
 }
 .story section:not(:first-child) p.font-sans {
@@ -611,7 +611,7 @@ html:has(.studio-index[open]) {
   box-shadow: 0 24px 64px #09060442;
   color: var(--studio-paper);
 }
-.story section:nth-child(n + 2):nth-child(-n + 5) > div > div:first-child {
+.story section:nth-child(n + 2):nth-child(-n + 6) > div > div:first-child {
   font: 500 12px "JetBrains Mono";
   color: var(--studio-accent);
   letter-spacing: 0.035em;
@@ -627,7 +627,7 @@ html:has(.studio-index[open]) {
   font-family: Syne;
   letter-spacing: -0.05em;
 }
-.story section:nth-child(6) h3,
+.story section:nth-child(7) h3,
 .contact-line a,
 .tool-row summary::marker {
   color: var(--studio-accent);
@@ -999,3 +999,7 @@ html:has(.studio-index[open]) {
 @media(max-width:900px){
  [data-theme=day] .story section:first-child{background:linear-gradient(0deg,color-mix(in srgb,#95deff,#07092a calc(100% * var(--night,0))) 15%,color-mix(in srgb,#72ccff,#171541 calc(100% * var(--night,0))) 43%,transparent 64%)!important}
 }
+.aavo-link {display:grid;overflow:hidden;border-radius:12px;background:#481424;color:#fff2d5}
+.aavo-link img {width:100%;height:clamp(90px,20svh,210px);object-fit:cover;object-position:50% 55%}
+.aavo-link span {padding:12px 18px;font-weight:650}
+.aavo-link:hover span {color:#ffbe4c}
