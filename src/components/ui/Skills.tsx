@@ -88,7 +88,7 @@ export function Skills() {
     <section className="skills flex items-center justify-center">
       <div className="skills-sheet">
         <div className="skills-title">
-          <small>06 / Skills</small>
+          <small>05 / Skills</small>
           <h2 tabIndex={-1}>What I do</h2>
         </div>
         {disciplines.map(([id, title, example, color], i) => {

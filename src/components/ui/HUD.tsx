@@ -22,7 +22,7 @@ interface HUDProps {
   onJumpToBeat: (beat: StoryBeat) => void;
 }
 
-const titles = ['Studio', 'About', 'Mumbai Metro', 'Blender study', 'Digicam', 'Aavo', 'Skills', 'Contact'];
+const titles = ['Studio', 'About', 'Mumbai Metro', 'Blender study', 'Digicam', 'Skills', 'Contact'];
 const listen = sound.subscribe.bind(sound);
 export function HUD(props: HUDProps) {
   const { currentBeat, cameraMode, onJumpToBeat, theme, onSetTheme, fps } = props;
@@ -51,7 +51,7 @@ export function HUD(props: HUDProps) {
             <>
               <button onClick={() => go(2)}>Work</button>
               <Listening />
-              <button onClick={() => go(7)}>Contact</button>
+              <button onClick={() => go(6)}>Contact</button>
             </>
           )}
           <button className="light-cycle" aria-label={'Change lighting, currently '+theme} title="Switch lighting" onClick={()=>onSetTheme(theme==='day'?'night':'day')}>
@@ -65,7 +65,7 @@ export function HUD(props: HUDProps) {
       {!orbit && (
         <nav className="chapter-nav" aria-label="Chapters">
           <button onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
-            <span>0{i + 1} / 08</span>
+            <span>0{i + 1} / 07</span>
             {titles[i]}
           </button>
           <div className="chapter-line" aria-label="Jump to section" role="group">

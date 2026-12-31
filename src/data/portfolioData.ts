@@ -5,8 +5,7 @@ export const STORY_BEATS: StoryBeat[] = [
   { id: 'identity', name: 'IDENTITY', subtitle: 'Software and design', range: [0.12, 0.28], cameraNodeIndex: 1 },
   { id: 'metro_ux', name: 'MUMBAI METRO', subtitle: 'Tickets and wayfinding', range: [0.28, 0.46], cameraNodeIndex: 2 },
   { id: 'blender_3d', name: 'BLENDER 3D', subtitle: 'Donut & Ceramic Cup · Procedural Shaders', range: [0.46, 0.64], cameraNodeIndex: 3 },
-  { id: 'digicam', name: 'DIGICAM', subtitle: 'Pocket cameras in Three.js', range: [0.64, 0.72], cameraNodeIndex: 4 },
-  { id: 'aavo', name: 'AAVO', subtitle: 'Gujarati farsan and mithai', range: [0.72, 0.80], cameraNodeIndex: 4 },
+  { id: 'digicam', name: 'DIGICAM', subtitle: 'Pocket cameras in Three.js', range: [0.64, 0.80], cameraNodeIndex: 4 },
   { id: 'sys_stack', name: 'TOOLKIT', subtitle: 'Tools and techniques', range: [0.80, 0.92], cameraNodeIndex: 5 },
   { id: 'transmit', name: 'CONTACT', subtitle: 'Get in touch', range: [0.92, 1.00], cameraNodeIndex: 6 }
 ];

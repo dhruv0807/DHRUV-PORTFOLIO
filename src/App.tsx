@@ -160,7 +160,7 @@ export function App() {
       } else if (webgl && e.key.toLowerCase() === 'c') {
         setCameraMode((prev) => (prev === 'story' ? 'free' : 'story'));
         sound.playClick(900);
-      } else if (['1', '2', '3', '4', '5', '6', '7', '8'].includes(e.key)) {
+      } else if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
         const idx = parseInt(e.key, 10) - 1;
         if (STORY_BEATS[idx]) {
           handleJumpToBeat(STORY_BEATS[idx]);

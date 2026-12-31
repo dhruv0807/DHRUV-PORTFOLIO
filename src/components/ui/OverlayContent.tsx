@@ -287,21 +287,6 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
         </div>
       </section>
 
-      <section className="min-h-screen w-full flex items-center justify-end p-6 lg:p-16 pointer-events-none">
-        <div className="digicam-card max-w-xl glass-panel p-8 sm:p-10 pointer-events-auto">
-          <div>05　 /　 Food & interaction design</div>
-          <h2 tabIndex={-1}>Aavo</h2>
-          <p className="font-sans">
-            A snack menu with Gujarati and English dish names. Pick from twelve dishes, spin your thali
-            and share your selection with a friend.
-          </p>
-          <a className="aavo-link" href="https://dhruv0807.github.io/aavo/" target="_blank" rel="noopener">
-            <img loading="lazy" src="/aavo.webp" alt="Fafda and jalebi with masala chai" />
-            <span>Explore Aavo ↗</span>
-          </a>
-        </div>
-      </section>
-
       <Skills />
 
       {/* Section 6: CONTACT & TRANSMISSION [660vh - 750vh] */}
