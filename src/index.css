@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --amber: #f4a259;
+    --cyan: #6ee7d8;
+    --emerald: #10b981;
+    --violet: #8b5cf6;
+    --ink: #050508;
+    --paper: #e8e6df;
+  }
+
+  body {
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.font-display {
+  font-family: 'Syne', 'Outfit', sans-serif;
+}
+
+/* Custom glassmorphism and cyberpunk accents */
+.glass-panel {
+  background: rgba(13, 15, 23, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-glow {
+  background: rgba(13, 15, 23, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(110, 231, 216, 0.25);
+  box-shadow: 0 0 30px rgba(110, 231, 216, 0.08), inset 0 0 15px rgba(110, 231, 216, 0.03);
+}
+
+.glass-panel-amber {
+  background: rgba(19, 14, 10, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(244, 162, 89, 0.3);
+  box-shadow: 0 0 30px rgba(244, 162, 89, 0.08);
+}
+
+/* Scanlines overlay */
+.scanlines {
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.25) 50%
+  ), linear-gradient(
+    90deg,
+    rgba(255, 0, 0, 0.03),
+    rgba(0, 255, 0, 0.01),
+    rgba(0, 0, 255, 0.03)
+  );
+  background-size: 100% 3px, 6px 100%;
+  pointer-events: none;
+}
+
+/* Glow text */
+.text-glow-cyan {
+  text-shadow: 0 0 12px rgba(110, 231, 216, 0.6), 0 0 25px rgba(110, 231, 216, 0.2);
+}
+
+.text-glow-amber {
+  text-shadow: 0 0 12px rgba(244, 162, 89, 0.6), 0 0 25px rgba(244, 162, 89, 0.2);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(5, 5, 8, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(110, 231, 216, 0.25);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(110, 231, 216, 0.6);
+}
+
+/* Animation keyframes */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.02); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-float-slow {
+  animation: float-slow 4s ease-in-out infinite;
+}
+
+/* Studio typography and the chapter rail */
+@font-face{font-family:Syne;src:url(/syne.woff2);font-weight:400 800;font-display:swap}
+@font-face{font-family:Outfit;src:url(/outfit.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(/jetbrains-mono.woff2);font-weight:100 800;font-display:swap}
+.font-sans{font-family:Outfit,system-ui,sans-serif}
+.story{pointer-events:none}
+.story section{padding-block:clamp(96px,12vh,160px);min-height:100svh}
+.story section:first-child{align-items:flex-start;text-align:left;padding-inline:6vw;background:linear-gradient(90deg,#05060af5,#05060aa8 32%,transparent 67%)}
+.story section:first-child>div{align-items:flex-start;max-width:min(44vw,700px);gap:22px;pointer-events:none}
+.story button,.story a{pointer-events:auto}
+.story h1{font-weight:750;font-size:clamp(64px,7.1vw,136px);line-height:.88;letter-spacing:-.066em;max-width:6em}
+.story h1+p{font:450 clamp(24px,2.5vw,46px)/1.1 Outfit;letter-spacing:-.03em}
+.story h1+p+p{font-size:clamp(16px,1.32vw,21px);max-width:23em}
+.story section:not(:first-child)>div:is(.glass-panel-glow,.glass-panel-amber,.glass-panel){background:#0b1019ed;box-shadow:0 26px 70px #0005;border-color:#ffffff26;border-radius:23px}
+.story h2{letter-spacing:-.042em;line-height:1.06;text-wrap:balance}
+.story p{line-height:1.55}
+.story button,.story a{transition:transform .26s,background .26s;cursor:pointer}
+.story button:hover{transform:translateY(-3px)}
+:focus-visible{outline:3px solid #f4a259;outline-offset:3px}
+[data-mode=free] .story{visibility:hidden}
+[data-mode=free] canvas{touch-action:none}
+[data-theme=day] .story section:first-child{background:linear-gradient(90deg,#07101bf7,#07101b99 37%,transparent 74%)}
+.loading,.studio-still{position:fixed;top:14%;right:6%;font:12px 'JetBrains Mono';color:#6ee7d8;background:#071019;padding:10px;z-index:2}
+.render-preview{display:block;width:100%;margin-block:18px;border-radius:14px;overflow:hidden}
+.render-preview img{width:100%;height:clamp(130px,20vh,210px);object-fit:cover}
+.route-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 45px 24px 0;color:white;font:500 16px Outfit}
+.route-strip span{color:#6ee7d8}
+.story section:nth-child(3)>div,.story section:nth-child(4)>div{max-width:min(34rem,44vw);padding:clamp(24px,2.6vw,42px)}
+@media(max-width:1150px){
+ .story section:nth-child(3)>div,.story section:nth-child(4)>div{max-width:55vw}
+}
+@media(max-width:900px){
+ .story section:first-child>div{max-width:60vw}
+ .story section:nth-child(3)>div,.story section:nth-child(4)>div{max-width:92vw}
+}
+@media(max-width:680px){
+ .story section{padding-inline:16px}
+ .story section:first-child{justify-content:flex-end;background:linear-gradient(0deg,#060811 15%,#05070ce6 45%,transparent 80%)!important}
+ .story section:first-child>div{max-width:100%;gap:12px}
+ .story h1{font-size:15vw}
+ .story h1+p+p{max-width:32em}
+ .story section:first-child button{padding:13px 12px;font-size:10px}
+ .story section:not(:first-child)>div{padding:20px}
+ .story section .grid{overflow-wrap:anywhere}
+ .story section .flex.items-center.gap-3{flex-wrap:wrap}
+ .story h2{font-size:27px}
+ .story section:not(:first-child) button{white-space:normal}
+ .story .text-xs{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.loading{z-index:60}
+[role=dialog]>div{overscroll-behavior:contain}
+[role=dialog] :is(h2,h3){overflow-wrap:anywhere}
+@media(min-width:681px) and (max-aspect-ratio:11/10){
+ .story section:first-child{justify-content:flex-end;background:linear-gradient(0deg,#05070b 5%,#05070bbb 44%,transparent 68%)!important}
+ .story section:first-child>div{gap:13px;max-width:80vw}
+ .story h1{font-size:9vw}
+}
+@media(max-width:480px){
+ [role=dialog]>div{padding-inline:15px;overflow-wrap:anywhere}
+ [role=dialog] .font-display{letter-spacing:-.032em}
+ [role=dialog] pre{max-width:100%;overflow:auto}
+ .story section:first-child{padding-bottom:95px}
+}
+@media(max-width:680px) and (max-height:730px){
+ .story section:first-child{padding-top:32svh}
+ .story h1{font-size:13vw}
+ .story h1+p+p{font-size:15px}
+}
+
+/* Keep the room in view while inspecting the all-in-one. */
+[data-mode=focus_main] :is(.story,header,footer,.fixed.bottom-6){visibility:hidden}
+[data-mode=focus_main] canvas{cursor:default}
+.inspection{position:fixed;z-index:41;left:50%;bottom:6vh;transform:translateX(-50%);background:#10161df5;border:1px solid #ffffff30;display:flex;align-items:center;gap:24px;padding:15px 21px;border-radius:14px;white-space:nowrap;font:13px Outfit}
+.inspection label{display:flex;align-items:center;gap:16px}
+.inspection input{accent-color:var(--cyan);cursor:ew-resize;width:clamp(90px,20vw,240px)}
+.inspection button,.story button.inspect-link{color:var(--cyan);cursor:pointer}
+.story section:first-child .inspect-link{font:12px 'JetBrains Mono';letter-spacing:0;padding:8px 0;text-align:left}
+.story section:first-child .inspect-link:hover{text-decoration:underline;text-underline-offset:5px}
+.story section:first-child button{box-shadow:none;text-transform:none;font:500 15px Outfit;letter-spacing:0}
+.story section:nth-child(5) .grid>div{background:none;border-color:#ffffff24}
+.tool-row{border-top:1px solid #ffffff1f;padding-top:10px}
+.tool-row summary{font:500 16px Outfit;cursor:pointer}
+.tool-row summary::marker{color:var(--cyan);font-size:11px}
+.tool-row p{font-size:14px;color:#b7bec7;margin-top:8px}
+@media(max-width:600px){.inspection{flex-direction:column;gap:12px;bottom:4vh}.inspection button{padding:6px 0}.story section:first-child .inspect-link{font-size:11px}}
