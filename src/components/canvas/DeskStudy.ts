@@ -47,36 +47,18 @@ export function coffee() {
   c.width = c.height = 512;
   const ctx = c.getContext('2d')!;
   const background = ctx.createRadialGradient(240, 284, 20, 256, 256, 256);
-  background.addColorStop(0, '#884018');
-  background.addColorStop(0.78, '#ad5c25');
-  background.addColorStop(0.96, '#efbc70');
-  background.addColorStop(1, '#54200b');
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, 512, 512);
-  ctx.translate(256, 256);
-  ctx.rotate(-0.38);
-  ctx.fillStyle = '#fff0ce';
-  for (let j = 0; j < 9; j++) {
-    const y = 141 - 32 * j,
-      w = 145 * Math.sin((j + 1) * 0.305);
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.bezierCurveTo(w * 0.5 * s, y, w * s, y - 81, w * s, y - 55);
-      ctx.bezierCurveTo(w * s, y - 24, w * 0.4 * s, y + 22, 0, y + 20);
-      ctx.fill();
-    }
-  }
-  ctx.beginPath();
-  ctx.moveTo(0, 182);
-  ctx.lineTo(-8, -103);
-  ctx.lineTo(8, -103);
-  ctx.fill();
+  background.addColorStop(0, '#c28b4e');
+  background.addColorStop(.82, '#ac733c');
+  background.addColorStop(.97, '#75441d');
+  background.addColorStop(1, '#42240d');
+  ctx.fillStyle=background;
+  ctx.fillRect(0,0,512,512);
+  ctx.translate(256,256);
   let seed = 123;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 3900; i++) {
+  for (let i = 0; i < 1800; i++) {
     const a = random() * 2 * Math.PI,
-      r = 238 - 110 * random() ** 4;
+      r = 249 * Math.sqrt(random());
     ctx.fillStyle = i % 2 ? '#fff3d550' : '#74300d30';
     ctx.beginPath();
     ctx.arc(r * Math.cos(a), r * Math.sin(a), random() ** 4 * 3 + 0.35, 0, Math.PI * 2);

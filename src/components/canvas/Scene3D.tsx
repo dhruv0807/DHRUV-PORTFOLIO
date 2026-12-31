@@ -385,7 +385,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     totoroCanvas.height = 512;
     const tctx = totoroCanvas.getContext('2d')!;
     // Warm beige ceramic body
-    tctx.fillStyle = '#988f7c';
+    tctx.fillStyle = '#af9276';
     tctx.fillRect(0, 0, 512, 512);
 
     for(let i=0;i<3800;i++){
@@ -395,15 +395,15 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
     // Totoro Face & Belly on front UV quadrant (center at x: 256, y: 280)
     // Compensate for the difference between circumference and mug height.
-    tctx.translate(256,0);tctx.scale(.61,1);tctx.translate(0,-24);tctx.translate(-256,0);
+    tctx.translate(256,0);tctx.scale(.42,1);tctx.translate(0,-33);tctx.translate(-256,0);
     // White Belly
     tctx.fillStyle = '#eeebe3';
     tctx.beginPath();
-    tctx.ellipse(256, 360, 110, 110, 0, 0, Math.PI * 2);
+    tctx.ellipse(256, 408, 102, 135, 0, 0, Math.PI * 2);
     tctx.fill();
 
     // Belly Chevron Marks (Grey ^ ^ ^)
-    tctx.fillStyle = '#7a7569';
+    tctx.fillStyle = '#b59c80';
     const drawChevron = (cx: number, cy: number) => {
       tctx.beginPath();
       tctx.moveTo(cx - 14, cy + 10);
@@ -415,12 +415,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       tctx.closePath();
       tctx.fill();
     };
-    drawChevron(256, 310);
-    drawChevron(220, 345);
-    drawChevron(256, 345);
-    drawChevron(292, 345);
-    drawChevron(238, 380);
-    drawChevron(274, 380);
+    for(const x of [206,256,306])drawChevron(x,327);
+    for(const x of [183,231,280,329])drawChevron(x,375);
 
     // Eyes
     tctx.fillStyle = '#ffffff';
@@ -445,10 +441,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     tctx.arc(295, 202, 2.5, 0, Math.PI * 2);
     tctx.fill();
 
-    tctx.fillStyle='#cb6e57';
-    for(const x of [204,308]){
-      tctx.beginPath();tctx.ellipse(x,235,10,7,0,0,Math.PI*2);tctx.fill();
-    }
     // Nose
     tctx.fillStyle = '#1a1916';
     tctx.beginPath();
@@ -486,7 +478,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
     const totoroMugGroup = new THREE.Group();
     totoroMugGroup.position.set(-0.351, 0.829, 0.19);
-    totoroMugGroup.rotation.y = 0.16;
+    totoroMugGroup.rotation.y = -0.065;
     totoroMugGroup.name = 'coffee_mug';
     desk.add(totoroMugGroup);
 
@@ -538,8 +530,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       roughness: 0.35,
       metalness: 0.05
     });
-    const coffeeMesh = new THREE.Mesh(new THREE.CylinderGeometry(.0383,.0383,.003,96), matCoffeeCrema);
-    coffeeMesh.position.y = 0.039;
+    const coffeeMesh = new THREE.Mesh(new THREE.CylinderGeometry(.0405,.0405,.003,96), matCoffeeCrema);
+    coffeeMesh.position.y = 0.034;
     coffeeMesh.name='coffee_mug';
     totoroMugGroup.add(coffeeMesh);
 
@@ -1059,11 +1051,16 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         const portrait=camera.aspect<=1.1;
         const detail=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.46,.53)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.57,.64)):0;
         if(detail>0){
-          const distance=Math.max(.52,.51/camera.aspect);
+          const distance=Math.max(.56,.55/camera.aspect);
           camera.position.lerp(new THREE.Vector3(-.272,.83+.51*distance,.209+.86*distance),detail);
           camState.look.lerp(new THREE.Vector3(-.305,.835,.218),detail);
         }
 
+        if(!portrait){
+          const framing=THREE.MathUtils.smoothstep(interpolatedScroll,.46,.52)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.58,.64));
+          camera.position.lerp(new THREE.Vector3(-.254,1.005,.215+Math.max(.46,.81/camera.aspect)),framing);
+          camState.look.lerp(new THREE.Vector3(-.293,.832,.215),framing);
+        }
         // Subtle breathing sway
         const swayX = Math.sin(elapsed * 0.7) * 0.003;
         const swayY = Math.cos(elapsed * 0.5) * 0.002;

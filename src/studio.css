@@ -999,3 +999,8 @@ html:has(.studio-index[open]) {
 @media(max-width:900px){
  [data-theme=day] .story section:first-child{background:linear-gradient(0deg,color-mix(in srgb,#95deff,#07092a calc(100% * var(--night,0))) 15%,color-mix(in srgb,#72ccff,#171541 calc(100% * var(--night,0))) 43%,transparent 64%)!important}
 }
+
+@media (min-aspect-ratio: 11/10) {
+  .story section:nth-child(4) > div {max-width:min(43vw, 540px)}
+  .story .render-preview img {height:auto;aspect-ratio:2.42;object-position:center 53%}
+}
