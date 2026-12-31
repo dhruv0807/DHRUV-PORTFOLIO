@@ -385,7 +385,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     totoroCanvas.height = 512;
     const tctx = totoroCanvas.getContext('2d')!;
     // Warm beige ceramic body
-    tctx.fillStyle = '#c8c0ae';
+    tctx.fillStyle = '#988f7c';
     tctx.fillRect(0, 0, 512, 512);
 
     for(let i=0;i<3800;i++){
@@ -395,7 +395,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
     // Totoro Face & Belly on front UV quadrant (center at x: 256, y: 280)
     // Compensate for the difference between circumference and mug height.
-    tctx.translate(256,0);tctx.scale(.55,1);tctx.translate(-256,0);
+    tctx.translate(256,0);tctx.scale(.61,1);tctx.translate(0,-24);tctx.translate(-256,0);
     // White Belly
     tctx.fillStyle = '#eeebe3';
     tctx.beginPath();
@@ -445,10 +445,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     tctx.arc(295, 202, 2.5, 0, Math.PI * 2);
     tctx.fill();
 
+    tctx.fillStyle='#cb6e57';
+    for(const x of [204,308]){
+      tctx.beginPath();tctx.ellipse(x,235,10,7,0,0,Math.PI*2);tctx.fill();
+    }
     // Nose
     tctx.fillStyle = '#1a1916';
     tctx.beginPath();
-    tctx.ellipse(256, 212, 6, 4, 0, 0, Math.PI * 2);
+    tctx.ellipse(256, 212, 10, 6, 0, 0, Math.PI * 2);
     tctx.fill();
 
     // Whiskers (3 on each cheek)
@@ -474,15 +478,15 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     /* ---------- Totoro Ceramic Mug (Render Accurate) ---------- */
     const matTotoroCeramic = new THREE.MeshPhysicalMaterial({
       map: totoroTex,
-      roughness: 0.12,
-      metalness: 0.05,
+      roughness: 0.26,
+      metalness: 0,
       clearcoat: 0.95,
       clearcoatRoughness: 0.08
     });
 
     const totoroMugGroup = new THREE.Group();
-    totoroMugGroup.position.set(-0.38, 0.829, 0.19);
-    totoroMugGroup.rotation.y = 0.45;
+    totoroMugGroup.position.set(-0.351, 0.829, 0.19);
+    totoroMugGroup.rotation.y = 0.16;
     totoroMugGroup.name = 'coffee_mug';
     desk.add(totoroMugGroup);
 
@@ -534,7 +538,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       roughness: 0.35,
       metalness: 0.05
     });
-    const coffeeMesh = new THREE.Mesh(new THREE.CylinderGeometry(.039,.039,.003,72), matCoffeeCrema);
+    const coffeeMesh = new THREE.Mesh(new THREE.CylinderGeometry(.0383,.0383,.003,96), matCoffeeCrema);
     coffeeMesh.position.y = 0.039;
     coffeeMesh.name='coffee_mug';
     totoroMugGroup.add(coffeeMesh);
@@ -594,7 +598,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     fade.addColorStop(1,'rgba(14,6,3,0)');
     context.fillStyle=fade;context.fillRect(0,0,128,128);
     const shadowMaterial=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shade),transparent:true,depthWrite:false});
-    for(const [x,y,z,size] of [[-.38,.78125,.19,.143],[-.21,.7813,.26,.22],[-.21,.7863,.26,.135]]){
+    for(const [x,y,z,size] of [[-.351,.78125,.19,.143],[-.21,.7813,.26,.22],[-.21,.7863,.26,.135]]){
       const contact=new THREE.Mesh(new THREE.PlaneGeometry(size,size),shadowMaterial);
       contact.position.set(x,y,z);contact.rotation.x=-Math.PI/2;desk.add(contact);
     }
@@ -861,6 +865,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const shell=get("Mouse");
       shell.position.copy(mouse.position);
       mount(desk,shell,[mouse]);
+      const cup=get("Mug");
+      cup.traverse(obj=>{if(obj instanceof THREE.Mesh)obj.material=matTotoroCeramic});
+      mount(totoroMugGroup,cup,[mug],"coffee_mug");
+      mount(totoroMugGroup,get("MugTrim"),[rim,leftEar,rightEar,mugHandle],"coffee_mug");
       mount(plateGroup,get("Saucer"),[plate],"blender_donut");
       mount(donutGroup,get("Bun"),[doughMesh],"blender_donut");
       mount(donutGroup,get("Glaze"),[icingMesh],"blender_donut");
