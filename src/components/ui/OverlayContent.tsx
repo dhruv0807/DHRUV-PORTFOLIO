@@ -73,24 +73,10 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
       {/* Section 0: SYSTEM BOOT [0 - 100vh] */}
       <section className="min-h-screen w-full flex flex-col items-center justify-center p-6 text-center pointer-events-none">
         <div className="max-w-2xl flex flex-col items-center gap-4 pointer-events-auto">
-          <h1
-            tabIndex={-1}
-            className="font-display font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white leading-none"
-          >
-            <span>Dhruv</span>{' '}
-            <span>
-              Rajput<i aria-hidden="true">✳</i>
-            </span>
+          <div className="role-line">Creative engineer</div>
+          <h1 tabIndex={-1}>
+            <span>Dhruv</span>{' '}<span>Rajput</span>
           </h1>
-
-          <p className="font-display font-medium text-lg sm:text-2xl text-[#f4a259] tracking-wide">
-            Creative Engineer
-          </p>
-
-          <p className="max-w-lg text-sm sm:text-base text-white/70 font-sans leading-relaxed">
-            I build interactive tools, from a Mumbai Metro kiosk to a collection of 3D cameras.
-          </p>
-
           <div className="intro-actions">
             <button
               onClick={() => {
@@ -98,11 +84,11 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
                 if (work) visitSection(work);
               }}
             >
-              View work <ChevronDown size={18} />
+              Selected work <ChevronDown size={18} />
             </button>
             {inspect && (
               <button className="inspect-link" onClick={inspect}>
-                Inspect the Lenovo <ArrowUpRight size={15} />
+                Inspect Lenovo <ArrowUpRight size={15} />
               </button>
             )}
           </div>
@@ -192,7 +178,7 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
               onClick={() => sound.playClick(1000)}
               className="px-4 py-2.5 rounded-xl bg-[#00a8e8]/20 hover:bg-[#00a8e8]/40 border border-[#00a8e8]/50 text-white font-mono-code text-xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <span>Figma Design File</span>
+              <span>Figma</span>
               <ArrowUpRight size={14} className="text-[#6ee7d8]" />
             </a>
             <button

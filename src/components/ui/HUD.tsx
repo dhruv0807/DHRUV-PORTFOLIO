@@ -40,9 +40,8 @@ export function HUD(props: HUDProps) {
   return (
     <>
       <nav className="studio-nav" aria-label="Portfolio">
-        <button className="wordmark" onClick={() => go(0)} aria-label="Dhruv OS home">
-          <img width="32" height="32" src="/mark.svg" alt="" />
-          Dhruv<span>OS</span>
+        <button className="wordmark" onClick={() => go(0)} aria-label="Dhruv Rajput home">
+          DR<span aria-hidden="true">.</span>
         </button>
         <div>
           {orbit ? (
@@ -58,7 +57,7 @@ export function HUD(props: HUDProps) {
 {theme==='night'?<Moon size={18}/>:theme==='day'?<Sun size={19}/>:<Sunset size={19}/>}</button>
 <button className="index-toggle" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <Menu size={18} strokeWidth={1.5} />
-            Menu
+            Index
           </button>
         </div>
       </nav>
