@@ -52,14 +52,14 @@ export function HUD(props: HUDProps) {
             <>
               <button onClick={() => go(2)}>Work</button>
               <Listening />
-              <button onClick={() => go(6)}>Contact</button>
+              <button onClick={() => go(6)} className="contact-nav">Get in touch <ArrowUp size={14}/></button>
             </>
           )}
           <button className="light-cycle" aria-label={'Change lighting, currently '+theme} title="Switch lighting" onClick={()=>onSetTheme(theme==='day'?'night':'day')}>
 {theme==='night'?<Moon size={18}/>:theme==='day'?<Sun size={19}/>:<Sunset size={19}/>}</button>
 <button className="index-toggle" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <Menu size={18} strokeWidth={1.5} />
-            Index
+            Menu
           </button>
         </div>
       </nav>
@@ -67,7 +67,7 @@ export function HUD(props: HUDProps) {
         <nav className="chapter-nav" aria-label="Chapters">
           <button onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
             <span>0{i + 1} / 07</span>
-            {titles[i]}
+            {i===0 ? "Studio" : titles[i]}
           </button>
           <div className="chapter-line" aria-label="Jump to section" role="group">
             {titles.map((title, n) => (
@@ -87,7 +87,7 @@ export function HUD(props: HUDProps) {
             aria-label={next === 0 ? 'Back to top' : 'Next chapter: ' + titles[next]}
             onClick={() => go(next)}
           >
-            {next === 0 ? 'Back to top' : titles[next]}
+            {next === 0 ? 'Back to top' : i===0 ? 'Scroll to explore' : titles[next]}
             {next === 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
           </button>
         </nav>

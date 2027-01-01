@@ -1,4 +1,4 @@
-import {useExposure} from "./components/exposure";
+
 import {visitSection,setupScroll} from './utils/scroll';
 import { PanelBoundary } from './components/ui/PanelBoundary';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -24,7 +24,7 @@ import { sound } from './utils/soundEngine';
 
 export function App() {
   const [scrollProgress, setScrollProgress] = useState(0);
-  useExposure();
+
   const [baseTheme, setTheme] = useState<ThemeMode>('day');
   const theme=baseTheme;
   const [cameraMode, setCameraMode] = useState<CameraMode>('story');
@@ -178,6 +178,7 @@ export function App() {
     <div
       data-paused={paused}
       data-mode={cameraMode}
+      data-intro={scrollProgress < .016}
       data-theme={theme}
       data-modal={modalOpen}
       className={`min-h-screen w-full relative ${theme === 'day' ? 'bg-[#dce5ed]' : 'bg-[#050508]'}`}

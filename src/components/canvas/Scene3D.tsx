@@ -1,4 +1,4 @@
-import {lightLayer} from "../exposure";
+
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {compactCamera,warmLights} from './AfterHours';
 import {portraitStand,ceramicBody,coffee,pastry,sugarPose} from './DeskStudy';
@@ -82,7 +82,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, width<900?1.25:1.5,Math.sqrt(2500000/(width*height))));
     renderer.setSize(width, height);
-    const exposure=lightLayer(canvas);
+
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -794,7 +794,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
        CAMERA SPLINE NODES (STORY MODE)
        ================================================================== */
     const camNodes = [
-      { t: 0.00, pos: new THREE.Vector3(1.04, 1.88, 3.32), look: new THREE.Vector3(0.00, 1.02, -0.02) },
+      { t: 0.00, pos: new THREE.Vector3(0.85, 1.72, 2.52), look: new THREE.Vector3(0.00, 1.02, -0.02) },
       { t: 0.12, pos: new THREE.Vector3(0.86, 1.72, 2.56), look: new THREE.Vector3(0.00, 1.10, -0.2) },
       { t: 0.28, pos: new THREE.Vector3(-.18, 1.24, 1.32), look: new THREE.Vector3(0.00, 1.14, -0.22) },
       { t: 0.46, pos: new THREE.Vector3(0.04, 1.23, 1.30), look: new THREE.Vector3(0.00, 1.14, -0.22) },
@@ -1024,7 +1024,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const moving=Math.abs(interpolatedScroll-state.scrollProgress)>.0001 || state.isDragging;
       const token=[still,state.scrollProgress,state.theme,state.isLampOn,state.cameraMode,state.orbitPhi,state.orbitTheta,state.inspectionAngle,screenRenderers.currentArtMode,canvas.width,canvas.height].join('/');
       if(still && lastState===token)return;
-      if(!still && now-lastTime < (moving||exposure.active()?15:32))return;
+      if(!still && now-lastTime < (moving?15:32))return;
       lastState=token;
       const dt=Math.min(.1,(now-lastTime)/1000);
       lastTime=now;
@@ -1056,6 +1056,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           camera.position.lerp(new THREE.Vector3(.025,1.26,-.18+distance),transit);
           camState.look.lerp(new THREE.Vector3(0,1.21,-.18),transit);
         }
+        if(portrait && interpolatedScroll<.14){
+          const intro=1-THREE.MathUtils.smoothstep(interpolatedScroll,.015,.14);
+          camera.position.lerp(new THREE.Vector3(.9,1.85,Math.max(2.3,1.53/camera.aspect)),intro);
+        }
         if(detail>0){
           const distance=Math.max(.56,.55/camera.aspect);
           camera.position.lerp(new THREE.Vector3(-.272,.83+.51*distance,.209+.86*distance),detail);
@@ -1076,14 +1080,15 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         camera.lookAt(camState.look);
         const wide=camera.aspect>1.1;
         const cross=(at:number)=>THREE.MathUtils.smoothstep(interpolatedScroll,at-.043,at+.043);
-        const chapterOffset = wide ? .204-.416*cross(.28)+.424*cross(.46)-.422*cross(.64)+.21*cross(.8):0;
+        const home=1-THREE.MathUtils.smoothstep(interpolatedScroll,.015,.14);
+        const chapterOffset = wide ? .204*(1-home)-.416*cross(.28)+.424*cross(.46)-.422*cross(.64)+.21*cross(.8):0;
         const photo=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.64,.7)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.74,.8)):0;
         if(photo>0){
           camera.position.lerp(new THREE.Vector3(.438,1.01,.208+Math.max(.37,.315/camera.aspect)),photo);
           camState.look.lerp(new THREE.Vector3(.532,.838,.209),photo);
           camera.lookAt(camState.look);
         }
-        const yOffset=wide?0:(interpolatedScroll<.12?-.205:-.12-.135*detail-.14*photo-.073*transit);
+        const yOffset=wide?.057*home:-.12+.19*home-.135*detail-.14*photo-.073*transit;
         shift.x=THREE.MathUtils.lerp(shift.x,chapterOffset,still?1:1-Math.exp(-dt*5.2));
         shift.y=THREE.MathUtils.lerp(shift.y,yOffset,still?1:1-Math.exp(-dt*5.2));
         camera.setViewOffset(canvas.width,canvas.height,-shift.x*canvas.width,-shift.y*canvas.height,canvas.width,canvas.height);
@@ -1173,23 +1178,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         screenRenderers.renderWallArt(elapsed);
       }
 
-      if(exposure.active() && scene.fog){
-        const day=curTheme!=="day";
-        const amb=ambLight.color.getHex(),sun=sunMoonLight.color.getHex(),fog=scene.fog.color.getHex();
-        const ai=ambLight.intensity,si=sunMoonLight.intensity,bi=bounce.intensity;
-        ambLight.color.setHex(day?0xfff8ee:0x6254b9);ambLight.intensity=day?2.4:1.4;
-        sunMoonLight.color.setHex(day?0xfff5ea:0x997acb);sunMoonLight.intensity=day?4.5:2.4;
-        bounce.intensity=state.isLampOn?(day?1:8):.85;
-        lights(!day&&state.isLampOn);
-        scene.fog.color.setHex(day?0x8ad7ff:0x0a0c2b);
-        renderer.setClearColor(scene.fog.color);
-        renderer.render(scene,camera);
-        exposure.capture();
-        ambLight.color.setHex(amb);sunMoonLight.color.setHex(sun);scene.fog.color.setHex(fog);
-        renderer.setClearColor(scene.fog.color);
-        ambLight.intensity=ai;sunMoonLight.intensity=si;bounce.intensity=bi;
-        lights(curTheme!=="day"&&state.isLampOn);
-      }
       renderer.render(scene,camera);
       canvas.dataset.calls=String(renderer.info.render.calls);
     }
@@ -1231,7 +1219,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       });
       lampLight.shadow.dispose();sunMoonLight.shadow.dispose();
       scene.environment?.dispose();
-      exposure.dispose();renderer.dispose();
+      renderer.dispose();
     };
   }, []);
 

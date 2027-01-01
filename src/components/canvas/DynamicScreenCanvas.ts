@@ -76,7 +76,6 @@ export class ScreenRenderers {
       refresh();
     };
     for (const id of [
-      "holiday",
       "metro",
       "city",
       "ceramic",
@@ -211,10 +210,10 @@ export class ScreenRenderers {
       c.fillRect(0, 0, 1024, 576);
 
     } else {
-      this.crop(c, "holiday", 0, 0, 1024, 576);
+      this.crop(c, "metro", 0, 0, 1024, 576);
       c.fillStyle = "#18110e38";
       c.fillRect(0, 0, 1024, 576);
-      this.text(c, "Mumbai Metro", 42, 492, 128, "#fff8e9", true);
+      this.text(c, "Mumbai Metro", 42, 492, 112, "#ffffff");
       this.text(c, "↗", 910, 485, 58);
     }
     this.scrTex.needsUpdate = true;

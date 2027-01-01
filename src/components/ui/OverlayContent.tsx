@@ -1,7 +1,7 @@
-import { visitSection } from '../../utils/scroll';
+
 import { gsap } from 'gsap';
 import React, { useState } from 'react';
-import { ArrowUpRight, Box, ChevronDown, Zap } from 'lucide-react';
+import { ArrowUpRight, Box, Zap } from 'lucide-react';
 import { Skills } from './Skills';
 import { BIO_DATA } from '../../data/portfolioData';
 import { PlaygroundType } from '../../types';
@@ -28,7 +28,7 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
   React.useLayoutEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const context = gsap.context(() => {
-      gsap.from('.story > section:first-child > div > *', {
+      gsap.from('.desk-heading h1', {
         y: 18,
         opacity: 0,
         duration: 0.84,
@@ -70,26 +70,12 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
 
   return (
     <main className="story relative z-10 w-full">
-      {/* Section 0: SYSTEM BOOT [0 - 100vh] */}
-      <section className="min-h-screen w-full flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-        <div className="max-w-2xl flex flex-col items-center gap-4 pointer-events-auto">
-          <p className="studio-kicker">Creative engineer</p>
-          <h1 tabIndex={-1}>Dhruv <em>Rajput</em></h1>
-          <div className="intro-actions">
-            <button
-              onClick={() => {
-                const work = document.querySelector<HTMLElement>('.story section:nth-child(3)');
-                if (work) visitSection(work);
-              }}
-            >
-              Selected work <ChevronDown size={18} />
-            </button>
-            {inspect && (
-              <button className="inspect-link" onClick={inspect}>
-                Inspect the PC <ArrowUpRight size={15} />
-              </button>
-            )}
-          </div>
+      <section className="desk-cover">
+        <div className="desk-heading">
+          <h1>I design interfaces and build interactive 3D experiences.</h1>
+        </div>
+        <div className="desk-frame">
+          {inspect && <button onClick={inspect}>Inspect the PC <ArrowUpRight size={16}/></button>}
         </div>
       </section>
 
