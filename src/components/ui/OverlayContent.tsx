@@ -73,10 +73,8 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
       {/* Section 0: SYSTEM BOOT [0 - 100vh] */}
       <section className="min-h-screen w-full flex flex-col items-center justify-center p-6 text-center pointer-events-none">
         <div className="max-w-2xl flex flex-col items-center gap-4 pointer-events-auto">
-          <div className="role-line">Creative engineer</div>
-          <h1 tabIndex={-1}>
-            <span>Dhruv</span>{' '}<span>Rajput</span>
-          </h1>
+          <h1 tabIndex={-1}>Creative engineer</h1>
+          <p className="catalogue-intro">I’m Dhruv Rajput. I build interfaces for everyday objects, from a metro ticket machine to a pocket camera.</p>
           <div className="intro-actions">
             <button
               onClick={() => {

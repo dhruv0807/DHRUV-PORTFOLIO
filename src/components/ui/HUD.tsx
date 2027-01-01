@@ -41,7 +41,9 @@ export function HUD(props: HUDProps) {
     <>
       <nav className="studio-nav" aria-label="Portfolio">
         <button className="wordmark" onClick={() => go(0)} aria-label="Dhruv Rajput home">
-          DR<span aria-hidden="true">.</span>
+          <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <path d="M1 2h10a10 10 0 0 1 0 20H1zM11 22V2h15a6 6 0 0 1 0 12H11m12 0 9 8"/>
+          </svg><span>Dhruv Rajput</span>
         </button>
         <div>
           {orbit ? (
