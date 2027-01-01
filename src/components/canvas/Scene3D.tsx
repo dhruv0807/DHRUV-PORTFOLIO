@@ -905,20 +905,20 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         const hit = intersects[0].object;
         if (hit.name === 'main_screen_interactive') {
           const p = stateRef.current.scrollProgress;
-          if (p < 0.46) updateHoverState('MUMBAI METRO // Click to Launch Kiosk Simulator');
-          else if (p < 0.64) updateHoverState('BLENDER 3D // Totoro Mug & Donut Shader Lab');
-          else if (p < 0.80) updateHoverState('DIGICAM // Open photo gallery');
-          else updateHoverState('MAIN MONITOR // Click to Launch Case Study');
+          if (p < 0.46) updateHoverState('Try the Metro kiosk');
+          else if (p < 0.64) updateHoverState('Explore materials');
+          else if (p < 0.80) updateHoverState('Open camera roll');
+          else updateHoverState('Open Metro case study');
         } else if (hit.name === 'side_screen_interactive') {
-          updateHoverState('GPU TELEMETRY // Click to Open Compute Terminal');
+          updateHoverState('Open terminal');
         } else if (hit.name === 'laptop_screen_interactive' || hit.name==='digicam') {
-          updateHoverState('DIGICAM // Open photo gallery');
+          updateHoverState('Open camera roll');
         } else if (hit.name === 'lamp_head_interactive') {
-          updateHoverState('STUDIO LAMP // Click to Toggle Light');
+          updateHoverState('Switch lamp');
         } else if (hit.name === 'wall_art_mesh') {
-          updateHoverState('GENERATIVE ART // Click to Cycle Algorithm');
+          updateHoverState('Change print');
         } else if (hit.name === 'coffee_mug' || hit.name === 'blender_donut') {
-          updateHoverState('BLENDER 3D // Totoro Mug & Donut on Saucer Plate');
+          updateHoverState('Explore materials');
         } else {
           updateHoverState(null);
         }
@@ -1050,6 +1050,12 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         // Portrait view leaves the lower half for the case-study controls.
         const portrait=camera.aspect<=1.1;
         const detail=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.46,.53)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.57,.64)):0;
+        const transit=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.26,.33)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.41,.46)):0;
+        if(transit>0){
+          const distance=Math.max(1.6,1.34/camera.aspect);
+          camera.position.lerp(new THREE.Vector3(.025,1.26,-.18+distance),transit);
+          camState.look.lerp(new THREE.Vector3(0,1.21,-.18),transit);
+        }
         if(detail>0){
           const distance=Math.max(.56,.55/camera.aspect);
           camera.position.lerp(new THREE.Vector3(-.272,.83+.51*distance,.209+.86*distance),detail);
@@ -1077,7 +1083,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           camState.look.lerp(new THREE.Vector3(.532,.838,.209),photo);
           camera.lookAt(camState.look);
         }
-        const yOffset=wide?0:(interpolatedScroll<.12?-.205:-.12-.135*detail-.14*photo);
+        const yOffset=wide?0:(interpolatedScroll<.12?-.205:-.12-.135*detail-.14*photo-.073*transit);
         shift.x=THREE.MathUtils.lerp(shift.x,chapterOffset,still?1:1-Math.exp(-dt*5.2));
         shift.y=THREE.MathUtils.lerp(shift.y,yOffset,still?1:1-Math.exp(-dt*5.2));
         camera.setViewOffset(canvas.width,canvas.height,-shift.x*canvas.width,-shift.y*canvas.height,canvas.width,canvas.height);
