@@ -1,8 +1,0 @@
-{
-  "name": "Dhruv OS Portfolio",
-  "description": "Award-winning interactive 3D procedural studio portfolio for Dhruv Rajput featuring Mumbai Metro UI/UX Hackathon Kiosk, Blender 3D Procedural Donut & Ceramic Cup Shader Lab, and Hi-Fi Vinyl Music Deck with Kanye West & Radiohead synthesis.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

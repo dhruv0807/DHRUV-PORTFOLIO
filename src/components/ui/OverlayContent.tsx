@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Skills } from './Skills';
 import { BIO_DATA, METRO_FIGMA, MUG_VIDEO, DIGICAM_SITE } from '../../data/portfolioData';
-import { PlaygroundType } from '../../types';
 import { sound } from '../../utils/soundEngine';
 
 gsap.registerPlugin(SplitText);
@@ -13,16 +12,12 @@ gsap.registerPlugin(SplitText);
 interface OverlayContentProps {
   inspect?: () => void;
 
-  onSelectProject: (projectId: string) => void;
-  onOpenPlayground: (type: PlaygroundType) => void;
 
   onOpenDigicam: () => void;
 }
 
 export const OverlayContent: React.FC<OverlayContentProps> = ({
   inspect,
-  onSelectProject,
-  onOpenPlayground,
 
   onOpenDigicam,
 }) => {

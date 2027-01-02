@@ -6,13 +6,8 @@ const frames = [
   ['kuromi', 'Kuromi plush toys in a neon claw machine'],
   ['beach', 'Blue sky over a quiet beach'],
   ['cinema', 'Circular lights above the cinema lobby'],
-
-  ['city', 'Shops reflected on a rainy street at dusk'],
-  ['roadtrip', 'Cars on a motorway through a windshield'],
-  ['holiday', 'Sunset over the ocean'],
-  ['school', 'Two friends outside school'],
-  ['friends', 'Three friends posing for a flash photo'],
-  ['birthday', 'A birthday cake lit with candles'],
+  ['gin', 'Bottle shop'],
+  ['lobby', 'Holiday lobby'],
 ];
 
 export function DigicamModal({ onClose }: { onClose: () => void }) {
@@ -55,8 +50,7 @@ export function DigicamModal({ onClose }: { onClose: () => void }) {
           </figcaption>
         </figure>
         <p>
-          What made a pocket camera feel different from a phone? I explored that question in Three.js, down to
-          the 256 × 192 canvas texture on the LCD.
+          On Digicam, turn a camera around and use the buttons beside the LCD to browse these six photos.
         </p>
         <div className="roll-links">
           <a href="https://digicam-beryl.vercel.app/" target="_blank" rel="noopener">

@@ -32,7 +32,6 @@ interface Scene3DProps {
   onToggleLamp: () => void;
   onSelectProject: (projectId: string) => void;
   onOpenTerminal: () => void;
-  onOpenPlayground: (type: 'metro' | 'donut' | 'diffusion' | 'raymarcher' | 'boids' | 'network') => void;
   onOpenDigicam?: () => void;
   setHoveredObject: (name: string | null) => void;
   onProjection:(layout:DeskProjection)=>void;
@@ -49,7 +48,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   onToggleLamp,
   onSelectProject,
   onOpenTerminal,
-  onOpenPlayground,
   onOpenDigicam,
   setHoveredObject,
   onFpsUpdate, onProjection, onLoadProgress, onFailure, inspectionAngle, inspectionView, onKeyboard, onAlbums, onWallpaper
@@ -1067,7 +1065,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         return;
       }
       if(stateRef.current.cameraMode==='focus_main'){
-        if(stateRef.current.inspectionView==='pc' && intersects[0]?.object===scrMesh) onOpenPlayground('metro');
+        if(stateRef.current.inspectionView==='pc' && intersects[0]?.object===scrMesh) onSelectProject('mumbai-metro');
         return;
       }
 
@@ -1077,7 +1075,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         if (hit.name === "contour_keyboard"){onKeyboard();return;}
 
         if (hit.name === 'main_screen_interactive') {
-          onOpenPlayground('metro');
+          onSelectProject('mumbai-metro');
         } else if (hit.name === 'side_screen_interactive') {
           onOpenTerminal();
         } else if (hit.name === 'laptop_screen_interactive' || hit.name==='digicam') {
@@ -1088,7 +1086,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           screenRenderers.cycleArtMode();
           sound.playBeep(1400);
         } else if (hit.name === 'coffee_mug' || hit.name === 'blender_donut') {
-          onOpenPlayground('donut');
+          onSelectProject('blender-donut-cup');
         }
       }
     }

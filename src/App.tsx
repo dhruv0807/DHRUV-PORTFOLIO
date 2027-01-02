@@ -7,12 +7,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 const Scene3D = React.lazy(() => import('./components/canvas/Scene3D').then((m) => ({ default: m.Scene3D })));
 import { HUD } from './components/ui/HUD';
 import { OverlayContent } from './components/ui/OverlayContent';
-const ProjectModal = React.lazy(() =>
-  import('./components/modals/ProjectModal').then((m) => ({ default: m.ProjectModal })),
-);
-const InteractivePlayground = React.lazy(() =>
-  import('./components/modals/InteractivePlayground').then((m) => ({ default: m.InteractivePlayground })),
-);
 const TerminalModal = React.lazy(() =>
   import('./components/modals/TerminalModal').then((m) => ({ default: m.TerminalModal })),
 );
@@ -20,8 +14,8 @@ const DigicamModal = React.lazy(() =>
   import('./components/modals/DigicamModal').then((m) => ({ default: m.DigicamModal })),
 );
 
-import { ThemeMode, CameraMode, StoryBeat, PlaygroundType } from './types';
-import { DIGICAM_SITE, MUG_VIDEO, METRO_FIGMA, STORY_BEATS, PROJECTS } from './data/portfolioData';
+import { ThemeMode, CameraMode, StoryBeat } from './types';
+import { DIGICAM_SITE, MUG_VIDEO, METRO_FIGMA, STORY_BEATS } from './data/portfolioData';
 import { sound } from './utils/soundEngine';
 
 export function App() {
@@ -62,8 +56,6 @@ export function App() {
   const [paused, setPaused] = useState(false);
   const [fps, setFps] = useState(0);
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [playgroundType, setPlaygroundType] = useState<PlaygroundType>(null);
   const [isDigicamOpen, setIsDigicamOpen] = useState(false);
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [hoveredObject, setHoveredObject] = useState<string | null>(null);
@@ -78,14 +70,8 @@ export function App() {
     if(id==='mumbai-metro') openMetro();
     else if(id==='blender-donut-cup') window.open(MUG_VIDEO,'_blank','noopener,noreferrer');
     else if(id==='digicam') setIsDigicamOpen(true);
-    else setSelectedProjectId(id);
   };
-  const openPlayground=(type:PlaygroundType)=>{
-    if(type==='metro') openMetro();
-    else if(type==='donut') openProject('blender-donut-cup');
-    else setPlaygroundType(type);
-  };
-  const modalOpen = !!(selectedProjectId || playgroundType || isDigicamOpen || isTerminalOpen);
+  const modalOpen = !!(isDigicamOpen || isTerminalOpen);
   useEffect(() => {
     if (!modalOpen) return;
     const prior = document.activeElement;
@@ -119,10 +105,8 @@ export function App() {
         }
       }
       if (e.key !== 'Escape') return;
-      if (playgroundType) setPlaygroundType(null);
-      else if (isDigicamOpen) setIsDigicamOpen(false);
+      if (isDigicamOpen) setIsDigicamOpen(false);
       else if (isTerminalOpen) setIsTerminalOpen(false);
-      else setSelectedProjectId(null);
     };
     window.addEventListener('keydown', close);
     return () => {
@@ -132,7 +116,7 @@ export function App() {
       window.scrollTo({ top: origin, behavior: 'instant' });
       if (prior instanceof HTMLElement) prior.focus({ preventScroll: true });
     };
-  }, [modalOpen, playgroundType, isTerminalOpen, isDigicamOpen]);
+  }, [modalOpen, isTerminalOpen, isDigicamOpen]);
 
   useEffect(setupScroll,[]);
   // Scroll position tracker
@@ -210,7 +194,6 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen, webgl, bootVisible, inspect, handleJumpToBeat]);
 
-  const selectedProject = PROJECTS.find((p) => p.id === selectedProjectId) || null;
 
   return (
     <>
@@ -261,7 +244,6 @@ export function App() {
               }}
               onSelectProject={openProject}
               onOpenTerminal={() => setIsTerminalOpen(true)}
-              onOpenPlayground={openPlayground}
               onOpenDigicam={() => setIsDigicamOpen(true)}
               setHoveredObject={setHoveredObject}
               onFpsUpdate={setFps}
@@ -309,8 +291,6 @@ export function App() {
             : undefined
         }
 
-        onSelectProject={openProject}
-        onOpenPlayground={openPlayground}
 
         onOpenDigicam={() => setIsDigicamOpen(true)}
       />
@@ -339,40 +319,6 @@ export function App() {
           </button>
         </div>
       )}
-      {/* Project Case Study Deep-Dive Modal */}
-      {selectedProject && (
-        <PanelBoundary>
-          <React.Suspense
-            fallback={
-              <div role="status" className="loading">
-                Loading panel…
-              </div>
-            }
-          >
-            <ProjectModal
-              project={selectedProject}
-              onClose={() => setSelectedProjectId(null)}
-              onOpenPlayground={openPlayground}
-            />
-          </React.Suspense>
-        </PanelBoundary>
-      )}
-
-      {/* Interactive In-Browser Live Simulation Playground */}
-      {playgroundType && (
-        <PanelBoundary>
-          <React.Suspense
-            fallback={
-              <div role="status" className="loading">
-                Loading panel…
-              </div>
-            }
-          >
-            <InteractivePlayground type={playgroundType} onClose={() => setPlaygroundType(null)} />
-          </React.Suspense>
-        </PanelBoundary>
-      )}
-
       <dialog ref={wallpaper} className="spin-view" aria-label="Digicam rotating wallpaper"
         onClose={e=>e.currentTarget.querySelector('video')?.pause()}>
         <video loop muted playsInline controls preload="none" poster="/digicam/spin.jpg" src="/digicam/spin.mp4"/>
