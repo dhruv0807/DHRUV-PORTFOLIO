@@ -52,35 +52,82 @@ def group(name):
  o=b.context.object;o.name=name
  b.ops.object.transform_apply(location=True,rotation=True,scale=True)
  parts.clear()
-# Laptop lower case, milled step, speaker perforations, hinge, thumb recess
-box(0,.0055,0,.36,.011,.25,.0054,al)
-box(0,.0107,0,.359,.001,.249,.00049,steel)
-box(0,.0114,0,.358,.0008,.248,.00037,al)
-box(0,.0118,-.042,.337,.001,.138,.0004,carbon)
-box(0,.0119,.076,.124,.0006,.07,.00029,rubber)
-box(0,.0123,.076,.122,.0005,.068,.00024,al)
-box(0,.009,.124,.067,.004,.002,.0009,carbon)
-box(0,.012,-.119,.303,.008,.012,.003,rubber)
-for s in [-1,1]:
- for i in range(24):box(s*.173,.01186,-.096+.0046*i,.005,.00025,.001,.0001,carbon)
- for z in [-.088,-.068]:box(s*.1799,.006,z,.0005,.003,.01,.00022,rubber)
+# Machine a rounded perimeter separately from the edge chamfer.
+def panel(y,z,w,h,d,r,m,flat=False,lower=None,bevel=.00045):
+ points=[]
+ for corner,(sx,sy) in enumerate([(1,1),(-1,1),(-1,-1),(1,-1)]):
+  radius=lower if lower and sy<0 else r
+  for i in range(11):
+   a=(corner+i/10)*pi/2
+   points.append(((w/2-radius)*sx+radius*cos(a),(h/2-radius)*sy+radius*sin(a)))
+ n=len(points)
+ verts=[(x,v-z,y+t) if flat else (x,-z-t,y+v) for t in [-d/2,d/2] for x,v in points]
+ faces=[tuple(reversed(range(n))),tuple(range(n,n*2))]
+ faces += [(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+ mesh=b.data.meshes.new(m.name);mesh.from_pydata(verts,[],faces);mesh.update()
+ o=b.data.objects.new(m.name,mesh);b.context.collection.objects.link(o)
+ edge=o.modifiers.new('Machined edges','BEVEL');edge.width=bevel;edge.segments=4;edge.harden_normals=True
+ o.modifiers.new('Weighted normals','WEIGHTED_NORMAL')
+ return finish(o,m)
+# 15.3-inch Air. World units are metres. Keep the hinge in lid-local space.
+sky=mat('Sky blue anodised','B8D1E7',.65,.34)
+edge=mat('Polished blue bevel','CDE2F4',.85,.21)
+pad=mat('Frosted sky glass','B0C7DB',.31,.47)
+keys=mat('Recess','10131B',.06,.54)
+panel(.0021,0,.3388,.236,.0032,.014,sky,True,bevel=.0015)
+panel(.00369,0,.3394,.2366,.00025,.014,carbon,True,bevel=.0001)
+panel(.00585,0,.3404,.2376,.0042,.014,sky,True,bevel=.00068)
+panel(.00778,0,.33995,.23715,.00033,.0138,edge,True,bevel=.00012)
+panel(.00792,0,.33955,.23675,.0003,.0136,sky,True,bevel=.00011)
+panel(.00808,.064,.150,.093,.0002,.0065,carbon,True,bevel=.00008)
+panel(.00819,.064,.149,.092,.00016,.006,edge,True,bevel=.00006)
+panel(.00829,.064,.1484,.0914,.00013,.0058,pad,True,bevel=.00005)
+# Hinge and front finger scoop
+box(0,.007,-.114,.287,.004,.008,.0018,rubber)
+box(0,.0069,.1186,.068,.002,.0009,.00043,edge)
+box(0,.0073,.1188,.063,.0014,.0008,.00037,carbon)
+for side in [-1,1]:
+ box(side*.147,.007,-.114,.007,.005,.008,.002,sky)
+ for z in [-.09,.09]:ball(side*.143,.00035,z,.009,.00135,.009,rubber)
+# MagSafe and two USB-C sockets on the left, audio jack on the right.
+for z,width in [(-.098,.015),(-.075,.009),(-.059,.009)]:
+ box(-.1702,.005,z,.00035,.00365,width+.001,.00016,edge)
+ box(-.1704,.005,z,.00018,.003,width,.00008,keys)
+ if width<.01:box(-.17052,.005,z,.0001,.00065,.006,.00004,carbon)
+ else:
+  for i in range(-2,3):ball(-.17055,.005,z+i*.002,.0001,.00041,.00041,steel)
+ball(.17015,.005,-.094,.00019,.0021,.0021,edge)
+ball(.17024,.005,-.094,.0002,.0018,.0018,keys)
 group('Notebook')
-box(0,.125,-.0006,.36,.25,.007,.0034,al)
-box(0,.125,.003,.358,.248,.002,.00097,lacquer)
-box(0,.244,.004,.036,.01,.001,.00049,carbon)
-ball(0,.244,.0046,.002,.002,.00042,glass)
+panel(.1188,-.0007,.3404,.2376,.0022,.014,sky,bevel=.00085)
+panel(.1188,.00048,.3399,.2371,.00032,.0138,edge,bevel=.00014)
+panel(.1188,.00081,.3392,.2364,.00048,.0136,rubber,bevel=.0002)
+panel(.1188,.00124,.3378,.235,.00052,.013,lacquer,bevel=.0002)
+panel(.2294,.00195,.034,.0108,.0004,.0024,keys,bevel=.00015)
+ball(0,.229,.0022,.0019,.0019,.00025,glass)
+ball(.005,.229,.0022,.00065,.00065,.00019,carbon)
 group('Display')
-# C200 shell, ribbed cooling grille and polished reveal
-box(0,-.008,-.097,.935,.678,.082,.039,carbon)
-box(0,0,-.042,.956,.679,.035,.016,steel)
-box(0,.001,-.008,.955,.676,.044,.021,lacquer)
-box(0,.023,.017,.916,.519,.007,.0034,steel)
-box(0,.023,.026,.901,.505,.012,.005,carbon)
-for i in range(54):box(-.345+i*.013,.29,-.138,.006,.052,.002,.0009,rubber)
+# Radiused C200 chin, three stepped case halves and inset LCD surround
+panel(-.01,-.099,.916,.651,.078,.046,carbon,lower=.10,bevel=.028)
+panel(-.005,-.057,.941,.674,.035,.032,rubber,lower=.086,bevel=.008)
+panel(0,-.03,.959,.68,.024,.03,steel,lower=.085,bevel=.005)
+panel(.001,-.003,.955,.676,.039,.028,lacquer,lower=.084,bevel=.005)
+panel(.023,.018,.907,.516,.007,.009,steel,bevel=.0017)
+panel(.023,.027,.902,.51,.013,.006,keys,bevel=.002)
+for i in range(54):box(-.345+i*.013,.266,-.138,.006,.052,.002,.0009,rubber)
+for side in [-1,1]:
+ for y in [-.18,-.138]:
+  box(side*.458,y,-.09,.0015,.027,.016,.0006,steel)
+  box(side*.4588,y,-.09,.001,.023,.013,.0004,keys)
+  box(side*.4593,y,-.092,.0006,.018,.004,.0002,carbon)
 group('AllInOne')
-box(0,.4,-.004,.4,.66,.025,.012,carbon)
-box(0,.4,.008,.398,.658,.004,.0019,steel)
-box(0,.4,.01,.396,.656,.004,.00195,lacquer)
+panel(.4,-.006,.385,.653,.022,.012,carbon,bevel=.006)
+panel(.4,.005,.384,.652,.002,.011,steel)
+panel(.4,.007,.382,.65,.003,.010,rubber,bevel=.0009)
+panel(.4,.009,.379,.647,.0016,.009,lacquer)
+panel(.4,.010,.365,.625,.0016,.005,carbon)
+panel(.4,-.022,.30,.46,.021,.03,carbon,bevel=.009)
+
 ball(.165,.081,.012,.0016,.0016,.001,glass)
 group('Portrait')
 # Sculpted domed mouse, elastomer wheel
@@ -147,7 +194,7 @@ for iced in [False,True]:
  surface(rows,mat('Strawberry','F389A2',0,.245) if iced else mat('Brioche','CB742E',0,.79))
  group('Glaze' if iced else 'Bun')
 b.ops.export_scene.gltf(filepath=str(D.parent/'public/models/Studio.glb'),export_format='GLB',export_yup=True)
-for name,xyz in {'Mug':(-.351,-.19,.829),'MugTrim':(-.351,-.19,.829),'Display':(.78,.09,.794),'Notebook':(.78,-.035,.782),'AllInOne':(0,.22,1.188),'Portrait':(-.74,.15,.775),'Mouse':(.32,-.1,.782),'Saucer':(-.21,-.26,.782),'Bun':(-.21,-.26,.804),'Glaze':(-.21,-.26,.804)}.items():
+for name,xyz in {'Mug':(-.351,-.19,.829),'MugTrim':(-.351,-.19,.829),'Display':(.78,.079,.790),'Notebook':(.78,-.035,.782),'AllInOne':(0,.22,1.188),'Portrait':(-.89,.15,.775),'Mouse':(.32,-.1,.782),'Saucer':(-.21,-.26,.782),'Bun':(-.21,-.26,.804),'Glaze':(-.21,-.26,.804)}.items():
  o=b.data.objects[name];o.location=xyz
  if name=='Display':o.rotation_euler.x=-.24
 b.ops.wm.save_as_mainfile(filepath=str(D/'Studio.blend'),compress=True)

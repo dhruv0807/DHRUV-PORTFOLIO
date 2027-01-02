@@ -1,3 +1,5 @@
+import { StudioBoot, type DeskProjection } from './components/ui/StudioBoot';
+import {stage} from './utils/stage';
 
 import {visitSection,setupScroll} from './utils/scroll';
 import { PanelBoundary } from './components/ui/PanelBoundary';
@@ -19,18 +21,33 @@ const DigicamModal = React.lazy(() =>
 );
 
 import { ThemeMode, CameraMode, StoryBeat, PlaygroundType } from './types';
-import { STORY_BEATS, PROJECTS } from './data/portfolioData';
+import { DIGICAM_SITE, MUG_VIDEO, METRO_FIGMA, STORY_BEATS, PROJECTS } from './data/portfolioData';
 import { sound } from './utils/soundEngine';
 
 export function App() {
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  const [baseTheme, setTheme] = useState<ThemeMode>('day');
+  const [baseTheme, setTheme] = useState<ThemeMode>('night');
   const theme=baseTheme;
   const [cameraMode, setCameraMode] = useState<CameraMode>('story');
   const [isLampOn, setIsLampOn] = useState(true);
   const [webgl, setWebgl] = useState(true);
+  const [projection,setProjection] = useState<DeskProjection>();
+  const [progress, setProgress] = useState(0);
+  const [bootVisible, setBootVisible] = useState(true);
+  const loading = webgl && bootVisible && progress < 100;
+  useEffect(() => {
+    if (!webgl || !bootVisible) return;
+    const timer = window.setTimeout(() => setBootVisible(false), loading ? 12000 : matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2250);
+    return () => window.clearTimeout(timer);
+  }, [webgl, bootVisible, loading]);
   const [angle, setAngle] = useState(18);
+  const [inspectionView,setInspectionView]=useState<'pc'|'keyboard'|'mac'>('pc');
+  const inspectKeyboard=()=>{
+    setHoveredObject(null);
+    setInspectionView('keyboard');
+    setCameraMode('focus_main');
+  };
   const inspect = cameraMode === 'focus_main' && webgl;
   const classic = new URLSearchParams(location.search).get('monitor') === 'classic';
   useEffect(() => {
@@ -51,6 +68,23 @@ export function App() {
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [hoveredObject, setHoveredObject] = useState<string | null>(null);
 
+  const [photo,setPhoto]=useState<ImageBitmap|null>(null);
+  const letter=React.useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(photo)letter.current?.showModal();return ()=>photo?.close()},[photo]);
+  const albumsRef=React.useRef<() => void>(null);
+  const wallpaper=React.useRef<HTMLDialogElement>(null);
+  const openMetro=()=>window.open(METRO_FIGMA,'_blank','noopener,noreferrer');
+  const openProject=(id:string)=>{
+    if(id==='mumbai-metro') openMetro();
+    else if(id==='blender-donut-cup') window.open(MUG_VIDEO,'_blank','noopener,noreferrer');
+    else if(id==='digicam') setIsDigicamOpen(true);
+    else setSelectedProjectId(id);
+  };
+  const openPlayground=(type:PlaygroundType)=>{
+    if(type==='metro') openMetro();
+    else if(type==='donut') openProject('blender-donut-cup');
+    else setPlaygroundType(type);
+  };
   const modalOpen = !!(selectedProjectId || playgroundType || isDigicamOpen || isTerminalOpen);
   useEffect(() => {
     if (!modalOpen) return;
@@ -104,6 +138,7 @@ export function App() {
   // Scroll position tracker
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>('.story > section'));
+    const compose = stage(sections);
     const handleScroll = () => {
       const mid = window.innerHeight / 2;
       const i = Math.max(0, sections.filter((el) => el.getBoundingClientRect().top <= mid).length - 1);
@@ -112,6 +147,7 @@ export function App() {
       const low = i === 0 ? mid : 0;
       const high = height - (i === sections.length - 1 ? mid : 0);
       const t = Math.max(0, Math.min(1, (mid - top - low) / Math.max(1, high - low)));
+      compose(i,t);
       setScrollProgress(start + (end - start) * t);
     };
     const observer = new ResizeObserver(handleScroll);
@@ -139,7 +175,7 @@ export function App() {
   // Global Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]') || modalOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((webgl && bootVisible) || document.querySelector('dialog[open]') || modalOpen || e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (inspect && e.key !== 'Escape') return;
       if (e.key === 'Escape') {
@@ -157,6 +193,8 @@ export function App() {
         });
       } else if (e.key.toLowerCase() === 'm') {
         sound.toggleMute();
+      } else if (webgl && e.key.toLowerCase() === 'k') {
+        inspectKeyboard();
       } else if (webgl && e.key.toLowerCase() === 'c') {
         setCameraMode((prev) => (prev === 'story' ? 'free' : 'story'));
         sound.playClick(900);
@@ -170,16 +208,20 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen, webgl, inspect, handleJumpToBeat]);
+  }, [modalOpen, webgl, bootVisible, inspect, handleJumpToBeat]);
 
   const selectedProject = PROJECTS.find((p) => p.id === selectedProjectId) || null;
 
   return (
-    <div
+    <>
+    {webgl && bootVisible && <StudioBoot progress={progress} projection={projection}/>}
+    <div inert={webgl && bootVisible}
       data-paused={paused}
       data-mode={cameraMode}
-      data-intro={scrollProgress < .016}
+      data-intro={scrollProgress < .022}
+      data-chapter={currentBeat.id}
       data-theme={theme}
+      data-letter={!!photo}
       data-modal={modalOpen}
       className={`min-h-screen w-full relative ${theme === 'day' ? 'bg-[#dce5ed]' : 'bg-[#050508]'}`}
     >
@@ -191,15 +233,22 @@ export function App() {
       )}
       {webgl && (
         <PanelBoundary onFailure={() => setWebgl(false)}>
-          <React.Suspense
-            fallback={
-              <div role="status" className="loading">
-                Loading studio…
-              </div>
-            }
-          >
-            <Scene3D
+          <React.Suspense fallback={null}>
+            <Scene3D photo={photo}
+              onProjection={setProjection}
+              onAlbums={()=>{setHoveredObject(null);albumsRef.current?.();}}
+              onWallpaper={(time)=>{
+                setHoveredObject(null);
+                const dialog=wallpaper.current!;
+                const video=dialog.querySelector('video')!;
+                dialog.showModal();
+                video.currentTime=time;
+                void video.play().catch(()=>{video.controls=true;});
+              }}
+              onLoadProgress={setProgress}
               inspectionAngle={angle}
+              inspectionView={inspectionView}
+              onKeyboard={inspectKeyboard}
               scrollProgress={scrollProgress}
               theme={theme}
               cameraMode={cameraMode}
@@ -210,9 +259,9 @@ export function App() {
                   return !prev;
                 });
               }}
-              onSelectProject={(id) => id==='digicam'?setIsDigicamOpen(true):setSelectedProjectId(id)}
+              onSelectProject={openProject}
               onOpenTerminal={() => setIsTerminalOpen(true)}
-              onOpenPlayground={setPlaygroundType}
+              onOpenPlayground={openPlayground}
               onOpenDigicam={() => setIsDigicamOpen(true)}
               setHoveredObject={setHoveredObject}
               onFpsUpdate={setFps}
@@ -226,7 +275,7 @@ export function App() {
       )}
 
       {/* Flagship HUD and Header/Footer Overlays */}
-      <HUD
+      <HUD albumsRef={albumsRef}
         paused={paused}
         onPause={() => setPaused(!paused)}
         scrollProgress={scrollProgress}
@@ -253,22 +302,28 @@ export function App() {
         inspect={
           webgl && !classic
             ? () => {
+                setInspectionView('pc');
                 setHoveredObject(null);
                 setCameraMode('focus_main');
               }
             : undefined
         }
 
-        onSelectProject={(id) => id==='digicam'?setIsDigicamOpen(true):setSelectedProjectId(id)}
-        onOpenPlayground={setPlaygroundType}
+        onSelectProject={openProject}
+        onOpenPlayground={openPlayground}
 
         onOpenDigicam={() => setIsDigicamOpen(true)}
       />
 
       {inspect && !modalOpen && (
         <div className="inspection">
+          <select aria-label="Inspect hardware" value={inspectionView}
+            onChange={e=>setInspectionView(e.target.value as typeof inspectionView)}>
+            <option value="pc">Lenovo C200</option>
+            <option value="mac">MacBook Air M5</option>
+            <option value="keyboard">Keyboard</option>
+          </select>
           <label>
-            Lenovo C200
             <input
               type="range"
               min="-38"
@@ -278,7 +333,7 @@ export function App() {
               onChange={(e) => setAngle(Number(e.target.value))}
             />
           </label>
-          <button onClick={() => setPlaygroundType('metro')}>Open kiosk</button>
+          {inspectionView === 'pc' ? <a href={METRO_FIGMA} target="_blank" rel="noopener noreferrer">Open in Figma ↗</a> : null}
           <button autoFocus onClick={() => setCameraMode('story')}>
             Back to desk ×
           </button>
@@ -297,7 +352,7 @@ export function App() {
             <ProjectModal
               project={selectedProject}
               onClose={() => setSelectedProjectId(null)}
-              onOpenPlayground={setPlaygroundType}
+              onOpenPlayground={openPlayground}
             />
           </React.Suspense>
         </PanelBoundary>
@@ -318,6 +373,12 @@ export function App() {
         </PanelBoundary>
       )}
 
+      <dialog ref={wallpaper} className="spin-view" aria-label="Digicam rotating wallpaper"
+        onClose={e=>e.currentTarget.querySelector('video')?.pause()}>
+        <video loop muted playsInline controls preload="none" poster="/digicam/spin.jpg" src="/digicam/spin.mp4"/>
+        <a href={DIGICAM_SITE} target="_blank" rel="noopener noreferrer">Visit website ↗</a>
+        <button aria-label="Close wallpaper" onClick={()=>wallpaper.current?.close()}>×</button>
+      </dialog>
       {/* Digicam gallery */}
       {isDigicamOpen && (
         <PanelBoundary>
@@ -344,21 +405,31 @@ export function App() {
             }
           >
             <TerminalModal
-              isOpen={isTerminalOpen}
+              onUnlock={kitten=>{
+                setIsTerminalOpen(false);
+                setCameraMode('story');
+                setHoveredObject(null);
+                setPhoto(kitten);
+              }}
+              paused={paused} isOpen={isTerminalOpen}
               onClose={() => setIsTerminalOpen(false)}
-              onSelectProject={(id) => id==='digicam'?setIsDigicamOpen(true):setSelectedProjectId(id)}
+              onSelectProject={openProject}
               onSetTheme={(t) => setTheme(t)}
             />
           </React.Suspense>
         </PanelBoundary>
       )}
 
+      {photo && <dialog ref={letter} className="love-letter" aria-label="For you" onClose={()=>setPhoto(null)}>
+        <button aria-label="Back to desk" onClick={()=>letter.current?.close()}>×</button>
+      </dialog>}
       {hoveredObject && !modalOpen && !inspect && (
         <div className="object-hint" aria-hidden="true">
           {hoveredObject.split(' // ')[0]}
         </div>
       )}
     </div>
+    </>
   );
 }
 

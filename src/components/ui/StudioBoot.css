@@ -1,0 +1,26 @@
+.studio-boot {
+  position:fixed; inset:0; z-index:2147483647;
+  display:grid; place-items:center;
+  color:#f4f6ff;
+  touch-action:none;
+  overflow:hidden;
+}
+.studio-boot::before {content:"";position:absolute;inset:0;background:#070910}
+.studio-boot[data-ready=true]::before {animation:boot-reveal 1.05s 1.02s ease-in-out both}
+.studio-boot[data-ready=true] svg {animation:boot-reveal .65s 1.56s ease-out both}
+.studio-boot[data-ready=true] :is(.boot-detail,text),.studio-boot[data-ready=true]>div>div {animation:boot-reveal .28s .15s both}
+@keyframes boot-reveal {to{opacity:0}}
+.studio-boot>div {width:min(78vw, 80vh, 440px); position:relative}
+
+.studio-boot svg {overflow:visible;width:100%;display:block}
+.studio-boot svg>g {transition:clip-path .22s ease-out}
+.studio-boot text {font:600 40px Inter,Arial,sans-serif;letter-spacing:-2.4px}
+.studio-boot>div>div {display:flex;justify-content:space-between;align-items:center; margin:24px 4px 0;font:500 15px Inter,Arial,sans-serif;letter-spacing:-.04em}
+.studio-boot span+span {font:12px ui-monospace,monospace;color:#b9c6de;letter-spacing:0}
+.studio-boot i {display:inline-block;width:7px;height:12px;margin-left:6px;background:#638aff;vertical-align:middle;animation:boot-blink 1s steps(2,end) infinite}
+@keyframes boot-blink {50% {opacity:.2}}
+@media(prefers-reduced-motion:reduce){
+  .studio-boot,.studio-boot>div,.studio-boot svg>g {transition:none}
+  .studio-boot i {animation:none}
+  .studio-boot[data-ready=true] {display:none}
+}

@@ -1,4 +1,11 @@
-
+import {valentine} from './Valentine';
+import {albumStack} from './AlbumStack';
+import type { DeskProjection, Quad } from '../ui/StudioBoot';
+import { digicamDisplay } from './DigicamDisplay';
+import { deskMat } from './DeskMat';
+import { contourKeyboard } from "./ContourKeyboard";
+import { DIGICAM_SITE, STORY_BEATS } from "../../data/portfolioData";
+import { deskPath } from "./DeskPath";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {compactCamera,warmLights} from './AfterHours';
 import {portraitStand,ceramicBody,coffee,pastry,sugarPose} from './DeskStudy';
@@ -12,6 +19,11 @@ import { ScreenRenderers, texFromCanvas, makeCanvas } from './DynamicScreenCanva
 import { sound } from '../../utils/soundEngine';
 
 interface Scene3DProps {
+  photo:ImageBitmap|null;
+  inspectionView:'pc'|'keyboard'|'mac';
+  onKeyboard:()=>void;
+  onAlbums:()=>void;
+  onWallpaper:(time:number)=>void;
   inspectionAngle:number;
   scrollProgress: number;
   theme: ThemeMode;
@@ -23,12 +35,14 @@ interface Scene3DProps {
   onOpenPlayground: (type: 'metro' | 'donut' | 'diffusion' | 'raymarcher' | 'boids' | 'network') => void;
   onOpenDigicam?: () => void;
   setHoveredObject: (name: string | null) => void;
+  onProjection:(layout:DeskProjection)=>void;
+  onLoadProgress:(percent:number)=>void;
   onFailure:()=>void;
   onFpsUpdate?: (fps: number) => void;
 }
 
 export const Scene3D: React.FC<Scene3DProps> = ({
-  scrollProgress,
+  photo,scrollProgress,
   theme,
   cameraMode,
   isLampOn,
@@ -38,13 +52,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   onOpenPlayground,
   onOpenDigicam,
   setHoveredObject,
-  onFpsUpdate, onFailure, inspectionAngle
+  onFpsUpdate, onProjection, onLoadProgress, onFailure, inspectionAngle, inspectionView, onKeyboard, onAlbums, onWallpaper
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Keep references to internal state to avoid recreating Three.js scene
   const stateRef = useRef({
+    photo,
     scrollProgress,
     theme,
     cameraMode,
@@ -52,15 +67,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     isDragging: false,
     prevMouseX: 0,
     prevMouseY: 0,
-    orbitTheta: 0, inspectionAngle,
+    orbitTheta: 0, inspectionAngle, inspectionView,
     orbitPhi: Math.PI / 4,
     orbitRadius: 4.8,
     targetLookAt: new THREE.Vector3(0, 1.1, -0.2)
   });
 
+  stateRef.current.photo=photo;
   stateRef.current.scrollProgress = scrollProgress;
   stateRef.current.theme = theme;
   stateRef.current.inspectionAngle = inspectionAngle;
+  stateRef.current.inspectionView=inspectionView;
   stateRef.current.cameraMode = cameraMode;
   stateRef.current.isLampOn = isLampOn;
 
@@ -114,8 +131,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     const matFloor = new THREE.MeshStandardMaterial({ color: 0x121010, roughness: 0.85, metalness: 0.08 });
     const matWall = new THREE.MeshStandardMaterial({ color: 0x252734, roughness: 0.95 });
     let lastState='';
-    screenRenderers.loadPicture(()=>{lastState=''});
-    const matDesk = timber(()=>{lastState=''});
+    let disposed=false, assetsReady=false, revealed=false;
+    const manager = new THREE.LoadingManager();
+    manager.onProgress=(_,loaded,total)=>{
+      if(!disposed && !revealed) onLoadProgress(Math.round(loaded/total*95));
+    };
+    manager.onLoad=()=>{
+      assetsReady=true;
+      lastState='';
+    };
+    screenRenderers.loadPicture(()=>{lastState=''},manager);
+    const matDesk = timber(()=>{lastState=''},manager);
     const matDeskLeg = new THREE.MeshStandardMaterial({ color: 0x222328, roughness: 0.5, metalness: 0.4 });
     const matPlastic = new THREE.MeshStandardMaterial({ color: 0x272b36, roughness: 0.4, metalness: 0.2 });
     const matCeramic = new THREE.MeshPhysicalMaterial({ color: 0xf8f6f0, roughness: 0.15, metalness: 0.0, clearcoat: 0.9 });
@@ -200,12 +226,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       desk.add(leg);
     });
 
-    // Desk Pad
-    const matPad = new THREE.MeshStandardMaterial({ color: 0x242835, roughness: 0.8 });
-    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.006, 0.65, 3, .003), matPad);
-    pad.position.set(0, 0.778, 0.05);
-    pad.receiveShadow = true;
-    desk.add(pad);
+    desk.add(deskMat());
 
     /* ---------- Monitors ---------- */
     const monitorBaseGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.012, 24);
@@ -217,7 +238,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     mainMon.name = 'main_monitor';
     desk.add(mainMon);
 
-    const scrMat = new THREE.MeshBasicMaterial({ map: screenRenderers.scrTex });
+    const scrMat = new THREE.MeshBasicMaterial({ map: screenRenderers.scrTex, toneMapped:false });
     const scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.54), scrMat);
     scrMesh.position.set(0, 0.35, 0.0135);
     scrMesh.name = 'main_screen_interactive';
@@ -243,7 +264,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
     // 2. Secondary Vertical Monitor (Left)
     const sideMon = new THREE.Group();
-    sideMon.position.set(-0.74, 0.775, -0.15);
+    sideMon.position.set(-0.89, 0.775, -0.15);
     sideMon.rotation.y = Math.PI * 0.15;
     sideMon.name = 'side_monitor';
     desk.add(sideMon);
@@ -268,39 +289,67 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     laptop.name = 'laptop';
     desk.add(laptop);
 
-    const lapBase = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.012, 0.25, 3, .005), matPlastic);
-    lapBase.position.y = 0.006;
+    const lapBase = new THREE.Mesh(new RoundedBoxGeometry(0.3404, 0.0076, 0.2376, 3, .0035), matPlastic);
+    lapBase.position.y = 0.0042;
     laptop.add(lapBase);
 
     const lapLid = new THREE.Group();
-    lapLid.position.set(0, 0.012, -0.125);
+    lapLid.position.set(0, 0.008, -0.114);
     lapLid.rotation.x = -0.24;
     laptop.add(lapLid);
 
-    const lapScreenFrame = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.25, 0.008, 3, .004), matPlastic);
-    lapScreenFrame.position.set(0, 0.125, 0);
+    const lapScreenFrame = new THREE.Mesh(new RoundedBoxGeometry(0.3404, 0.2376, 0.003, 3, .0014), matPlastic);
+    lapScreenFrame.position.set(0, 0.1188, 0);
     lapLid.add(lapScreenFrame);
 
-    const lapMat = new THREE.MeshBasicMaterial({ map: screenRenderers.lapTex });
-    const lapMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.23), lapMat);
-    lapMesh.position.set(0, 0.125, 0.005);
+    const poster=new THREE.TextureLoader(manager).load('/digicam/spin.jpg',()=>{lastState=''});
+    poster.colorSpace=THREE.SRGBColorSpace;
+    const lapMat=new THREE.MeshBasicMaterial({map:poster,toneMapped:false});
+    const film=document.createElement('video');
+    film.muted=true;
+    film.playsInline=true;
+    film.loop=true;
+    film.preload='none';
+    film.src='/digicam/spin.mp4';
+    const motionTexture=new THREE.VideoTexture(film);
+    motionTexture.colorSpace=THREE.SRGBColorSpace;
+    let playing=false;
+    let pauseSpin=reduced.matches;
+    const syncMotion=()=>{pauseSpin=reduced.matches;lastState='';};
+    reduced.addEventListener('change',syncMotion);
+    let seekTo:number|undefined;
+    film.onloadedmetadata=()=>{
+      if(seekTo!==undefined)film.currentTime=seekTo*film.duration;
+    };
+    film.onseeked=()=>{
+      if(film.readyState>=2){
+        lapMat.map=motionTexture;
+        motionTexture.needsUpdate=true;
+        lastState='';
+      }
+    };
+    film.onplaying=()=>{
+      lapMat.map=motionTexture;
+      lapMat.needsUpdate=true;
+      lastState='';
+    };
+    film.onerror=()=>{lapMat.map=poster;lastState=''};
+    const lapMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.327, 0.21165), lapMat);
+    lapMesh.position.set(0, 0.125, 0.0017);
     lapMesh.name = 'laptop_screen_interactive';
     lapLid.add(lapMesh);
+    const display=digicamDisplay(lapMesh);
 
     /* ---------- Keyboard & Mouse ---------- */
-    const keyboard = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.014, 0.14, 3, .006), matPlastic);
-    keyboard.position.set(0, 0.786, 0.1);
+    const keyboard = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.014, 0.14, 3, .006), new THREE.MeshStandardMaterial({color:0xf8f9ff,roughness:.44}));
+    keyboard.position.set(0, 0.788, 0.1);
     keyboard.castShadow = true;
     desk.add(keyboard);
-    keybed(keyboard);
-    const trackpad = new THREE.Mesh(new RoundedBoxGeometry(.122,.002,.068,2,.001),matDeskLeg);
-    trackpad.position.set(0,.012,.076);
+    contourKeyboard(keyboard);
+    const trackpad = new THREE.Mesh(new RoundedBoxGeometry(.148,.0004,.091,2,.00019),matDeskLeg);
+    trackpad.position.set(0,.0081,.064);
     laptop.add(trackpad);
-    const keys=new THREE.Group();
-    keys.scale.set(.79,.25,.91);
-    keys.position.set(0,.011,-.042);
-    keybed(keys);
-    laptop.add(keys);
+    keybed(laptop);
 
     const mouse = new THREE.Mesh(new THREE.SphereGeometry(.034,32,18,0,Math.PI*2,0,Math.PI/2), matPlastic);
     mouse.position.set(.32,.782,.1);
@@ -314,7 +363,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
     function createSpeaker(x: number, ry: number) {
       const sp = new THREE.Group();
-      sp.position.set(x, 0.775, -0.28);
+      sp.position.set(x, 0.781, x<0 ? -0.174 : -0.196);
       sp.rotation.y = ry;
       const body = new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.22, 0.15, 3, .012), matSpeaker);
       body.position.y = 0.11;
@@ -338,12 +387,13 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
       desk.add(sp);
     }
-    createSpeaker(-0.64, 0.24);
-    createSpeaker(0.64, -0.24);
+    createSpeaker(-0.574, 0.24);
+    createSpeaker(0.576, -0.24);
 
     /* ---------- Interactive Desk Lamp ---------- */
     const lamp = new THREE.Group();
-    lamp.position.set(-1.12,.784,.075);
+    lamp.position.set(-1.2,.784,.136);
+    lamp.rotation.y=-.34;
     lamp.name = 'desk_lamp';
     desk.add(lamp);
 
@@ -590,10 +640,24 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     fade.addColorStop(1,'rgba(14,6,3,0)');
     context.fillStyle=fade;context.fillRect(0,0,128,128);
     const shadowMaterial=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shade),transparent:true,depthWrite:false});
-    for(const [x,y,z,size] of [[-.351,.78125,.19,.143],[-.21,.7813,.26,.22],[-.21,.7863,.26,.135]]){
+    for(const [x,y,z,size] of [[0,.78115,.1,.46],[.32,.7812,.1,.135],[-.351,.78125,.19,.143],[-.21,.7813,.26,.22],[-.21,.7863,.26,.135]]){
       const contact=new THREE.Mesh(new THREE.PlaneGeometry(size,size),shadowMaterial);
-      contact.position.set(x,y,z);contact.rotation.x=-Math.PI/2;desk.add(contact);
+      if(x===0)contact.scale.y=.46;contact.position.set(x,y,z);contact.rotation.x=-Math.PI/2;desk.add(contact);
     }
+
+    const contactMap=makeCanvas(512,384);
+    const ctx=contactMap.getContext('2d')!;
+    ctx.filter='blur(10px)';
+    ctx.fillStyle='rgba(21,13,18,.65)';
+    ctx.beginPath();
+    ctx.roundRect(38,42,436,300,21);
+    ctx.fill();
+    const baseShadow=new THREE.Mesh(new THREE.PlaneGeometry(.405,.31),new THREE.MeshBasicMaterial({
+      map:new THREE.CanvasTexture(contactMap),transparent:true,depthWrite:false
+    }));
+    baseShadow.rotation.x=-Math.PI/2;
+    baseShadow.position.set(0,-.0008,0);
+    laptop.add(baseShadow);
 
     /* ---------- Ergonomic Office Chair ---------- */
     const chair = new THREE.Group();
@@ -793,34 +857,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     /* ==================================================================
        CAMERA SPLINE NODES (STORY MODE)
        ================================================================== */
-    const camNodes = [
-      { t: 0.00, pos: new THREE.Vector3(0.85, 1.72, 2.52), look: new THREE.Vector3(0.00, 1.02, -0.02) },
-      { t: 0.12, pos: new THREE.Vector3(0.86, 1.72, 2.56), look: new THREE.Vector3(0.00, 1.10, -0.2) },
-      { t: 0.28, pos: new THREE.Vector3(-.18, 1.24, 1.32), look: new THREE.Vector3(0.00, 1.14, -0.22) },
-      { t: 0.46, pos: new THREE.Vector3(0.04, 1.23, 1.30), look: new THREE.Vector3(0.00, 1.14, -0.22) },
-      { t:.55,pos:new THREE.Vector3(-.218,1.079,.621),look:new THREE.Vector3(-.286,.833,.213) },
-      { t: 0.64, pos: new THREE.Vector3(-0.20, 1.15, 0.92), look: new THREE.Vector3(0.00, 1.14, -0.22) },
-      { t:.72,pos:new THREE.Vector3(.447,.962,.558),look:new THREE.Vector3(.542,.85,.188) },
-      { t: 0.80, pos: new THREE.Vector3(0.12, 1.12, 0.94), look: new THREE.Vector3(0.00, 1.14, -0.22) },
-      { t: 0.92, pos: new THREE.Vector3(-0.50, 1.20, 0.78), look: new THREE.Vector3(-0.74, 1.18, -0.15) },
-      { t: 1.00, pos: new THREE.Vector3(0.00, 1.45, 2.10), look: new THREE.Vector3(0.00, 1.12, -0.22) }
-    ];
-
-    function sampleCamSpline(t: number) {
-      t = Math.max(0, Math.min(1, t));
-      for (let i = 0; i < camNodes.length - 1; i++) {
-        const a = camNodes[i];
-        const b = camNodes[i + 1];
-        if (t >= a.t && t <= b.t) {
-          const u = (t - a.t) / (b.t - a.t);
-          const ease = u * u * (3 - 2 * u);
-          const p = new THREE.Vector3().lerpVectors(a.pos, b.pos, ease);
-          const l = new THREE.Vector3().lerpVectors(a.look, b.look, ease);
-          return { pos: p, look: l };
-        }
-      }
-      return { pos: camNodes[0].pos.clone(), look: camNodes[0].look.clone() };
-    }
+    let path=deskPath(camera.aspect);
+    const gaze=new THREE.Vector3();
 
     /* ==================================================================
        RAYCASTING & INTERACTION
@@ -832,8 +870,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     const digicam=compactCamera();
     desk.add(digicam);
     // Keep screen textures, hinges, printed graphics and picking targets live.
-    const loader = new GLTFLoader();
-    let disposed = false;
+    const loader = new GLTFLoader(manager);
     function mount(parent:THREE.Object3D, part:THREE.Object3D, fallback:THREE.Object3D[], hit=""){
       for(const obj of fallback)obj.visible=false;
       part.traverse(obj=>{
@@ -850,8 +887,54 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       if(disposed)return;
       const get=(id:string)=>kit.getObjectByName(id)!;
       const head=scrMesh.parent!;
-      if(head!==mainMon)mount(head,get("AllInOne"),head.children.filter(o=>o.name==="original-shell"));
+      const fascia=get("AllInOne");
+      fascia.traverse(o=>{
+        if(o instanceof THREE.Mesh && o.material.name==='Piano black'){
+          o.material=new THREE.MeshPhysicalMaterial({color:0x151519,metalness:.07,roughness:.29,clearcoat:.75,clearcoatRoughness:.14});
+        }
+      });
+      if(head!==mainMon)mount(head,fascia,head.children.filter(o=>o.name==="original-shell"));
       mount(sideMon,get("Portrait"),[sideFrame]);
+      // Keep the studio lights fixed to the desk while the inspection camera orbits.
+      for(const part of [get("Notebook"),get("Display")]) part.traverse(o=>{
+        if(!(o instanceof THREE.Mesh))return;
+        const m=o.material as THREE.MeshStandardMaterial;
+        const glass=m.name==="Frosted sky glass";
+        if(!glass && m.name!=="Sky blue anodised")return;
+        m.color.setHex(glass ? 0x99b9d4 : 0xa3c9e9);
+        m.roughness=glass ? .49 : .29;
+        m.onBeforeCompile=shader=>{
+          const varyings="varying vec3 localPoint,localEye,localNormal;\n";
+          shader.vertexShader=varyings+shader.vertexShader.replace("#include <begin_vertex>",`
+            #include <begin_vertex>
+            localPoint=position;
+            localEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
+            localNormal=normal;
+          `);
+          shader.uniforms["frost"]={value:glass ? 1 : 0};
+          shader.fragmentShader=varyings+"uniform float frost;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+            vec3 N=normalize(localNormal);
+            vec3 V=normalize(localEye-localPoint);
+            vec3 R=reflect(-V,N);
+            // Intersect the reflected ray with a split softbox above the hinge.
+            vec2 hit=localPoint.xz+R.xz*(.22-localPoint.y)/max(.045,R.y);
+            float x=hit.x+.22*hit.y+.035;
+            float softness=.072+.081*frost;
+            float pane=1.-smoothstep(.053,.053+softness,abs(x));
+            float strip=exp(-pow(abs(x-.169)/(.029+.06*frost),2.));
+            float fill=exp(-pow(abs(x+.25)/.10,2.));
+            float falloff=smoothstep(.02,.29,R.y)*(1.-smoothstep(.28,.62,abs(hit.y+.22)));
+            float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
+            float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+            float shade=smoothstep(-.119,-.036,localPoint.z);
+            vec3 reflection=vec3(.68,.83,1.)*(pane*.54+strip*.39)+vec3(1.,.85,.68)*fill*.19;
+            outgoingLight*=mix(.53,.86,shade)+.085*grain;
+            outgoingLight+=reflection*falloff*(.56+.44*shade)*(1.-.74*frost)*(.82+fresnel+.12*grain);
+            outgoingLight+=vec3(.16,.21,.26)*fresnel;
+            #include <opaque_fragment>
+          `);
+        };
+      });
       mount(laptop,get("Notebook"),[lapBase,trackpad]);
       mount(lapLid,get("Display"),[lapScreenFrame]);
       const shell=get("Mouse");
@@ -882,7 +965,9 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       mount(digicam,compact,[...digicam.children],"digicam");
     }).catch(err=>console.warn("Using camera fallback",err));
     const lights=warmLights(room);
-    const interactiveObjects = [digicam,scrMesh,sideMesh,lapMesh,lampHead,artCanvasMesh,totoroMugGroup,plateGroup];
+    const records=albumStack();
+    desk.add(records.group);
+    const interactiveObjects = [records.group,keyboard,digicam,scrMesh,sideMesh,laptop,lampHead,artCanvasMesh,totoroMugGroup,plateGroup];
 
     function updateHoverState(label: string | null) {
       if (currentHoveredLabel !== label) {
@@ -891,7 +976,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
     }
 
-    function onPointerMove(e: MouseEvent) {
+    function onPointerMove(e: PointerEvent) {
+      if(e.pointerType==='mouse') aim.set(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5);
       if(stateRef.current.cameraMode==='focus_main'||e.target!==canvas&&!stateRef.current.isDragging){updateHoverState(null);return;}
       const rect = canvas.getBoundingClientRect();
       mouseCoord.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -903,22 +989,22 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
       if (intersects.length > 0) {
         const hit = intersects[0].object;
+        if(hit.name==='album-stack'){updateHoverState('Open albums');return;}
+        if(hit!==lapMesh && laptop.getObjectById(hit.id)){updateHoverState('View Digicam spin');return;}
+        if (hit.name === 'contour_keyboard') {updateHoverState('Inspect keyboard');return;}
         if (hit.name === 'main_screen_interactive') {
-          const p = stateRef.current.scrollProgress;
-          if (p < 0.46) updateHoverState('Try the Metro kiosk');
-          else if (p < 0.64) updateHoverState('Explore materials');
-          else if (p < 0.80) updateHoverState('Open camera roll');
-          else updateHoverState('Open Metro case study');
+          updateHoverState('Open Metro in Figma');
         } else if (hit.name === 'side_screen_interactive') {
           updateHoverState('Open terminal');
         } else if (hit.name === 'laptop_screen_interactive' || hit.name==='digicam') {
-          updateHoverState('Open camera roll');
+          const action=hit===lapMesh?display.control(intersects[0].uv):'roll';
+          updateHoverState(action==='visit'?'Visit website':action==='play'?(pauseSpin?'Play spin':'Pause spin'):action==='seek'?'View angle':action==='spin'?'View Digicam spin':'Open camera roll');
         } else if (hit.name === 'lamp_head_interactive') {
           updateHoverState('Switch lamp');
         } else if (hit.name === 'wall_art_mesh') {
           updateHoverState('Change print');
         } else if (hit.name === 'coffee_mug' || hit.name === 'blender_donut') {
-          updateHoverState('Explore materials');
+          updateHoverState('Watch on YouTube');
         } else {
           updateHoverState(null);
         }
@@ -962,24 +1048,36 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       raycaster.setFromCamera(mouseCoord, camera);
       const intersects = raycaster.intersectObjects(interactiveObjects, true);
 
+      const first=intersects[0]?.object;
+      if(first?.name==='album-stack' && stateRef.current.cameraMode!=='focus_main'){onAlbums();return;}
+      if(first && first!==lapMesh && laptop.getObjectById(first.id)){onWallpaper(film.currentTime);return;}
+      if(first===lapMesh){
+        const uv=intersects[0].uv!;
+        const action=display.control(uv);
+        if(action==='visit'){window.open(DIGICAM_SITE,'_blank','noopener,noreferrer');}
+        else if(action==='play'){
+          pauseSpin=!pauseSpin;
+        }else if(action==='seek'){
+          pauseSpin=true;
+          seekTo=THREE.MathUtils.clamp((uv.x*960-118)/676,0,.999);
+          if(film.readyState>=1)film.currentTime=seekTo*film.duration;
+          else film.load();
+        }else onWallpaper(film.currentTime);
+        lastState='';
+        return;
+      }
       if(stateRef.current.cameraMode==='focus_main'){
-        if(intersects[0]?.object===scrMesh) onOpenPlayground('metro');
+        if(stateRef.current.inspectionView==='pc' && intersects[0]?.object===scrMesh) onOpenPlayground('metro');
         return;
       }
 
       if (intersects.length > 0) {
         const hit = intersects[0].object;
         sound.playClick(900);
+        if (hit.name === "contour_keyboard"){onKeyboard();return;}
 
         if (hit.name === 'main_screen_interactive') {
-          const p = stateRef.current.scrollProgress;
-          if (p < 0.46) onOpenPlayground('metro');
-          else if (p < 0.64) onOpenPlayground('donut');
-          else if (p < 0.80) {
-            if (onOpenDigicam) onOpenDigicam();
-
-          }
-          else onSelectProject('mumbai-metro');
+          onOpenPlayground('metro');
         } else if (hit.name === 'side_screen_interactive') {
           onOpenTerminal();
         } else if (hit.name === 'laptop_screen_interactive' || hit.name==='digicam') {
@@ -1008,23 +1106,45 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     let lastTime = performance.now();
     let frameCount = 0;
     let fpsTimer = 0, fpsStart=lastTime;
+    let special:ReturnType<typeof valentine>|undefined;
+    let wasSpecial=false;
+    let metroStart=Infinity;
     let elapsed=0,lastScreen=-Infinity,lastWall=-Infinity;
     document.fonts.ready.then(()=>{lastState=''});
     const compact=matchMedia('(max-width: 900px)');
 
     let interpolatedScroll = 0;
 
-    const shift=new THREE.Vector2(camera.aspect>1.1?.204:0,camera.aspect>1.1?0:-.205);
+    let followSpeed=0;
+    const chapters=Array.from(containerRef.current.parentElement!.querySelectorAll('.story > section'))
+      .slice(1,5).map((section,index)=>{
+        const [start,end]=STORY_BEATS[index+1].range;
+        return {section,center:(start+end)/2,width:end-start,showing:true};
+      });
+    const parallax=new THREE.Vector2();
+    const aim=new THREE.Vector2();
+    const faceCenter=new THREE.Vector3(),gazeTarget=new THREE.Vector2();
     function animate() {
       animationFrameId = requestAnimationFrame(animate);
       const now = performance.now();
       const state=stateRef.current;
-      const still=reduced.matches||containerRef.current?.parentElement?.dataset.paused==='true';
+      const paused=containerRef.current?.parentElement?.dataset.paused==='true';
+      const still=reduced.matches||paused;
       if(document.hidden || containerRef.current?.parentElement?.dataset.modal==='true'){fpsStart=now;frameCount=0;return}
-      const moving=Math.abs(interpolatedScroll-state.scrollProgress)>.0001 || state.isDragging;
-      const token=[still,state.scrollProgress,state.theme,state.isLampOn,state.cameraMode,state.orbitPhi,state.orbitTheta,state.inspectionAngle,screenRenderers.currentArtMode,canvas.width,canvas.height].join('/');
-      if(still && lastState===token)return;
-      if(!still && now-lastTime < (moving?15:32))return;
+      const moving=parallax.distanceToSquared(aim)>.00001 || Math.abs(interpolatedScroll-state.scrollProgress)>.0001 || state.isDragging;
+      const secret=state.photo!==null;
+      const token=[secret,still,state.scrollProgress,state.theme,state.isLampOn,state.cameraMode,state.orbitPhi,state.orbitTheta,state.inspectionAngle,state.inspectionView,screenRenderers.currentArtMode,canvas.width,canvas.height].join('/');
+      const inspectingMac=state.cameraMode==='focus_main' && state.inspectionView==='mac';
+      const playFilm=!secret && !pauseSpin && !paused && (state.cameraMode!=='focus_main'||inspectingMac);
+      if(playFilm!==playing){
+        playing=playFilm;
+        if(playing)void film.play().catch(()=>{lapMat.map=poster;});
+        else film.pause();
+      }
+      if(still && !playFilm && lastState===token)return;
+      const inspectingMetro=state.cameraMode==='focus_main' && state.inspectionView==='pc';
+      if(!still && !moving && !inspectingMetro && !(inspectingMac && playFilm) && now-lastTime < 31)return;
+      display.update(playFilm,film.duration?film.currentTime/film.duration:0);
       lastState=token;
       const dt=Math.min(.1,(now-lastTime)/1000);
       lastTime=now;
@@ -1040,66 +1160,67 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
 
 
-      // Smooth scroll interpolation
-      interpolatedScroll = THREE.MathUtils.lerp(interpolatedScroll, stateRef.current.scrollProgress, still?1:1-Math.exp(-dt*5.6));
+      // Exact critically damped spring. Wheel, touch and reverse scroll
+      // keep their momentum without starting a fresh tween at each stop.
+      const targetProgress=secret?0:state.scrollProgress;
+      const error=interpolatedScroll-targetProgress;
+      const rate=22;
+      const decay=Math.exp(-rate*dt);
+      const impulse=followSpeed+rate*error;
+      interpolatedScroll=still ? targetProgress : targetProgress+(error+impulse*dt)*decay;
+      followSpeed=still ? 0 : (followSpeed-rate*impulse*dt)*decay;
 
-      // Camera positioning
-      if (stateRef.current.cameraMode === 'story') {
-        const camState = sampleCamSpline(interpolatedScroll);
-        camera.position.copy(camState.pos);
-        // Portrait view leaves the lower half for the case-study controls.
-        const portrait=camera.aspect<=1.1;
-        const detail=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.46,.53)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.57,.64)):0;
-        const transit=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.26,.33)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.41,.46)):0;
-        if(transit>0){
-          const distance=Math.max(1.6,1.34/camera.aspect);
-          camera.position.lerp(new THREE.Vector3(.025,1.26,-.18+distance),transit);
-          camState.look.lerp(new THREE.Vector3(0,1.21,-.18),transit);
+      if (state.cameraMode === 'story') {
+        // Use the actual camera for entry and the user's intent for exit.
+        // Different thresholds prevent replays on small trackpad reversals.
+        for (const chapter of chapters) {
+          const near = Math.max(Math.abs(targetProgress-chapter.center),
+            Math.abs(interpolatedScroll-chapter.center)) / chapter.width;
+          const show = still || near < (chapter.showing ? .315 : .245);
+          if (show !== chapter.showing) {
+            chapter.showing = show;
+            chapter.section.toggleAttribute('data-away', !show);
+          }
         }
-        if(portrait && interpolatedScroll<.14){
-          const intro=1-THREE.MathUtils.smoothstep(interpolatedScroll,.015,.14);
-          camera.position.lerp(new THREE.Vector3(.9,1.85,Math.max(2.3,1.53/camera.aspect)),intro);
+        const pose=path(interpolatedScroll);
+        camera.position.fromArray(pose);
+        gaze.fromArray(pose,3);
+        const home=1-THREE.MathUtils.smoothstep(interpolatedScroll,.015,.17);
+        parallax.lerp(aim,1-Math.exp(-dt*4));
+        if(!still){
+          camera.position.x+=parallax.x*.84*home + Math.sin(elapsed*.7)*.002;
+          camera.position.y+=parallax.y*.36*home + Math.cos(elapsed*.5)*.0015;
         }
-        if(detail>0){
-          const distance=Math.max(.56,.55/camera.aspect);
-          camera.position.lerp(new THREE.Vector3(-.272,.83+.51*distance,.209+.86*distance),detail);
-          camState.look.lerp(new THREE.Vector3(-.305,.835,.218),detail);
-        }
-
-        if(!portrait){
-          const framing=THREE.MathUtils.smoothstep(interpolatedScroll,.46,.52)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.58,.64));
-          camera.position.lerp(new THREE.Vector3(-.254,1.005,.215+Math.max(.46,.81/camera.aspect)),framing);
-          camState.look.lerp(new THREE.Vector3(-.293,.832,.215),framing);
-        }
-        // Subtle breathing sway
-        const swayX = Math.sin(elapsed * 0.7) * 0.003;
-        const swayY = Math.cos(elapsed * 0.5) * 0.002;
-        camera.position.x += swayX;
-        camera.position.y += swayY;
-
-        camera.lookAt(camState.look);
-        const wide=camera.aspect>1.1;
-        const cross=(at:number)=>THREE.MathUtils.smoothstep(interpolatedScroll,at-.043,at+.043);
-        const home=1-THREE.MathUtils.smoothstep(interpolatedScroll,.015,.14);
-        const chapterOffset = wide ? .204*(1-home)-.416*cross(.28)+.424*cross(.46)-.422*cross(.64)+.21*cross(.8):0;
-        const photo=portrait?THREE.MathUtils.smoothstep(interpolatedScroll,.64,.7)*(1-THREE.MathUtils.smoothstep(interpolatedScroll,.74,.8)):0;
-        if(photo>0){
-          camera.position.lerp(new THREE.Vector3(.438,1.01,.208+Math.max(.37,.315/camera.aspect)),photo);
-          camState.look.lerp(new THREE.Vector3(.532,.838,.209),photo);
-          camera.lookAt(camState.look);
-        }
-        const yOffset=wide?.057*home:-.12+.19*home-.135*detail-.14*photo-.073*transit;
-        shift.x=THREE.MathUtils.lerp(shift.x,chapterOffset,still?1:1-Math.exp(-dt*5.2));
-        shift.y=THREE.MathUtils.lerp(shift.y,yOffset,still?1:1-Math.exp(-dt*5.2));
-        camera.setViewOffset(canvas.width,canvas.height,-shift.x*canvas.width,-shift.y*canvas.height,canvas.width,canvas.height);
+        camera.lookAt(gaze);
+        // Bank only during the crossing. Each shot lands level with zero roll velocity.
+        const bank=still ? 0 : pose[8]!;
+        camera.rotateZ(bank);
+        camera.fov=42 - Math.abs(bank)*55;
+        camera.setViewOffset(canvas.width,canvas.height,-pose[6]*canvas.width,-pose[7]*canvas.height,canvas.width,canvas.height);
       } else if(state.cameraMode==='focus_main'){
+        camera.fov=42;
         camera.clearViewOffset();
         const yaw=THREE.MathUtils.degToRad(state.inspectionAngle);
+        if(state.inspectionView==='mac'){
+          const radius=Math.max(.71,.69/camera.aspect);
+          const azimuth=laptop.rotation.y+yaw;
+          const target=new THREE.Vector3(.78+Math.sin(azimuth)*radius*.84,.86+radius*.53,.015+Math.cos(azimuth)*radius*.84);
+          camera.position.lerp(target,still?1:1-Math.exp(-dt*7));
+          camera.lookAt(.78,.86,.015);
+        }else if(state.inspectionView==='keyboard'){
+          const distance=Math.max(.295,.66/camera.aspect);
+          const angle=yaw*.53;
+          const target=new THREE.Vector3(Math.sin(angle)*distance,.805+distance*.64,.10+Math.cos(angle)*distance*.77);
+          camera.position.lerp(target,still?1:1-Math.exp(-dt*7));
+          camera.lookAt(0,.797,.10);
+        }else{
         const radius=Math.max(1.46,1.48/camera.aspect);
         const target=new THREE.Vector3(Math.sin(yaw)*radius,1.37,-.2+Math.cos(yaw)*radius);
         camera.position.lerp(target,still?1:1-Math.exp(-dt*6));
         camera.lookAt(0,1.177,-.215);
+        }
       } else if (stateRef.current.cameraMode === 'free') {
+        camera.fov=42;
         camera.clearViewOffset();
         // Spherical coordinates around target lookat
         const target = stateRef.current.targetLookAt;
@@ -1142,7 +1263,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       // Lamp spot light intensity
       task.intensity=state.isLampOn?.52:0;
       diffuser.material.color.set(state.isLampOn?0xffda98:0x312e2c);
-      const targetLampIntensity = state.isLampOn ? 2.1 : 0;
+      lampLight.color.set(secret?0xff5997:0xffbe81);
+      const targetLampIntensity = secret ? 1 : state.isLampOn ? 2.1 : 0;
       lampLight.intensity = THREE.MathUtils.lerp(lampLight.intensity, targetLampIntensity, still?1:dt*8);
 
       // Lighting themes interpolation
@@ -1167,18 +1289,60 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       sunMoonLight.intensity = THREE.MathUtils.lerp(sunMoonLight.intensity, targetSunInt, still?1:dt*3);
 
       // Update Screen Canvas textures
-      if(now-lastScreen>75 || still){
-      lastScreen=now;
-      screenRenderers.renderMainScreen(state.cameraMode==='focus_main'?0:interpolatedScroll, elapsed);
-      screenRenderers.renderSideScreen(interpolatedScroll, elapsed);
-
+      screenRenderers.renderMainScreen(Math.max(0,elapsed-metroStart));
+      if(now-lastScreen>40 || still){
+        lastScreen=now;
+        screenRenderers.renderSideScreen(elapsed);
       }
       if(now-lastWall>240 || still){
         lastWall=now;
         screenRenderers.renderWallArt(elapsed);
       }
 
+      if(secret){
+        special??=valentine(state.photo!);
+        sideMesh.localToWorld(faceCenter.set(0,-.01,0)).project(camera);
+        gazeTarget.set((aim.x-faceCenter.x*.5)*innerWidth,(aim.y+faceCenter.y*.5)*innerHeight);
+        gazeTarget.divideScalar(Math.max(96,gazeTarget.length()));
+        special.paint(elapsed,gazeTarget);
+        scrMat.map=special.main.map;
+        sideMat.map=special.left.map;
+        lapMat.map=special.mac.map;
+        lapMesh.children.forEach(o=>o.visible=false);
+      }else if(wasSpecial){
+        special?.dispose();special=undefined;
+        scrMat.map=screenRenderers.scrTex;
+        sideMat.map=screenRenderers.sideTex;
+        lapMat.map=film.readyState>=2?motionTexture:poster;
+        lapMesh.children.forEach(o=>o.visible=true);
+      }
+      wasSpecial=secret;
       renderer.render(scene,camera);
+      if(assetsReady && !revealed && !disposed){
+        revealed=true;
+        metroStart=elapsed+3.15;
+        // Capture the live camera, including its mobile framing and lens shift.
+        function quad(object:THREE.Object3D,w:number,h:number,flat=false,up=0,depth=0):Quad {
+          return [[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([x,y])=>{
+            const v=new THREE.Vector3(x*w/2,up+(flat ? 0 : -y*h/2),depth+(flat ? y*h/2 : 0));
+            object.localToWorld(v).project(camera);
+            return [(1+v.x)/2,(1-v.y)/2];
+          });
+        }
+        onProjection({
+          stack:records.cases.flatMap(item=>quad(item,.22,.19,true,.0075)),
+          main:quad(scrMesh,.98,.54), side:quad(sideMesh,.36,.62),
+          bezel:scrMesh.parent===mainMon ? quad(scrMesh,1.02,.58) : quad(scrMesh.parent!,.956,.679,false,0,.017),
+          portrait:quad(sideMon,.4,.66,false,.4,.013),
+          foot:quad(mainMon,.39,.284,true,.015,.022),
+          laptop:quad(lapMesh,.327,.21165), lid:quad(lapLid,.3404,.2376,false,.1188,.0015),
+          base:quad(laptop,.3404,.2376,true,.008),
+          keys:quad(keyboard,.42,.14,true,.014), cup:quad(totoroMugGroup,.103,.108),
+          speaker:quad(speakerCones[0].parent!,.13,.22,false,.11,.076),
+          right:quad(speakerCones[1].parent!,.13,.22,false,.11,.076),
+        });
+        onLoadProgress(100);
+      }
       canvas.dataset.calls=String(renderer.info.render.calls);
     }
 
@@ -1189,6 +1353,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       const w = window.innerWidth;
       const h = window.innerHeight;
       camera.aspect = w / h;
+      path = deskPath(camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(devicePixelRatio,w<900?1.25:1.5,Math.sqrt(2500000/(w*h))));
       renderer.setSize(w, h);
@@ -1198,7 +1363,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
     return () => {
 
+      for (const {section} of chapters) section.removeAttribute('data-away');
       disposed=true;
+      reduced.removeEventListener('change',syncMotion);
+      film.onplaying=film.onerror=film.onloadedmetadata=film.onseeked=null;
+      film.pause();
+      film.removeAttribute('src');
+      film.load();
+      lapMat.map=null;
+      special?.dispose();
+      motionTexture.dispose();
+      poster.dispose();
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
@@ -1224,7 +1399,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   }, []);
 
   return (
-    <div ref={containerRef} className="fixed inset-0 w-full h-full z-0 overflow-hidden pointer-events-auto">
+    <div ref={containerRef} className="studio-view fixed inset-0 w-full h-full z-0 overflow-hidden pointer-events-auto">
       <canvas ref={canvasRef} className="w-full h-full block cursor-grab active:cursor-grabbing" />
     </div>
   );

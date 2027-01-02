@@ -1,11 +1,12 @@
 import {Listening} from "../../Listening";
 import React, { useRef, useSyncExternalStore } from 'react';
-import { Sun, Sunset, Moon, Menu, X, ArrowDown, ArrowUp, Volume2, VolumeX } from 'lucide-react';
+import { Sun, Sunset, Moon, X, ArrowDown, ArrowUp, Volume2, VolumeX } from 'lucide-react';
 import { ThemeMode, CameraMode, StoryBeat } from '../../types';
 import { STORY_BEATS } from '../../data/portfolioData';
 import { sound } from '../../utils/soundEngine';
 
 interface HUDProps {
+  albumsRef: React.Ref<() => void>;
   paused: boolean;
   onPause: () => void;
   scrollProgress: number;
@@ -41,24 +42,22 @@ export function HUD(props: HUDProps) {
     <>
       <nav className="studio-nav" aria-label="Portfolio">
         <button className="wordmark" onClick={() => go(0)} aria-label="Dhruv Rajput home">
-          <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
-            <path d="M1 2h10a10 10 0 0 1 0 20H1zM11 22V2h15a6 6 0 0 1 0 12H11m12 0 9 8"/>
-          </svg><span>Dhruv Rajput</span>
+          <span>Dhruv Rajput</span>
         </button>
         <div>
           {orbit ? (
-            <button onClick={() => props.onSetCameraMode('story')}>Back to story</button>
+            <><button onClick={() => props.onSetCameraMode('story')}>Back to story</button><Listening albumsRef={props.albumsRef}/></>
           ) : (
             <>
               <button onClick={() => go(2)}>Work</button>
-              <Listening />
-              <button onClick={() => go(6)} className="contact-nav">Get in touch <ArrowUp size={14}/></button>
+              <Listening albumsRef={props.albumsRef}/>
+              <button onClick={() => go(6)} className="contact-nav">Let’s talk <ArrowUp size={14}/></button>
             </>
           )}
           <button className="light-cycle" aria-label={'Change lighting, currently '+theme} title="Switch lighting" onClick={()=>onSetTheme(theme==='day'?'night':'day')}>
 {theme==='night'?<Moon size={18}/>:theme==='day'?<Sun size={19}/>:<Sunset size={19}/>}</button>
 <button className="index-toggle" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
-            <Menu size={18} strokeWidth={1.5} />
+            <i aria-hidden="true" className="menu-dots" />
             Menu
           </button>
         </div>
@@ -69,6 +68,7 @@ export function HUD(props: HUDProps) {
             <span>0{i + 1} / 07</span>
             {i===0 ? "Studio" : titles[i]}
           </button>
+          {i===0 && <div aria-hidden="true" className="registration">{[0,1,2,3].map(n=><i key={n}/>)}</div>}
           <div className="chapter-line" aria-label="Jump to section" role="group">
             {titles.map((title, n) => (
               <button
@@ -164,7 +164,7 @@ export function HUD(props: HUDProps) {
           </div>
           <details>
             <summary>Keyboard shortcuts</summary>
-            <p>1–7 Chapters · T Terminal · M Sound · L Lamp · C Camera · Esc Back</p>
+            <p>1–7 Chapters · T Terminal · M Sound · L Lamp · C Camera · K Keyboard · Esc Back</p>
             {fps > 0 && !props.paused && <p>WebGL 2 · {fps} fps</p>}
           </details>
         </div>

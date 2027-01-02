@@ -67,10 +67,27 @@ export function fitC200(parent: T.Group, display: T.Mesh) {
   canvas.width = 2048;
   canvas.height = 256;
   const c = canvas.getContext('2d')!;
-  c.fillStyle = '#e3e5ea';
-  c.textAlign = 'center';
-  c.font = 'italic 900 65px Arial';
-  c.fillText('lenovo', 1024, 151);
+  // Draw the period lowercase badge with squared terminals and a forward slant.
+  c.save();
+  c.translate(911,148);
+  c.transform(1,0,-.21,1,0,0);
+  const foil=c.createLinearGradient(0,-46,0,0);
+  foil.addColorStop(0,'#adb3bd');
+  foil.addColorStop(.42,'#ffffff');
+  foil.addColorStop(1,'#d6d9df');
+  c.fillStyle=foil;
+  c.fillRect(0,-46,12,46);
+  const glyph=(left:number,path:string)=>{
+    c.save();
+    c.translate(left,0);
+    c.fill(new Path2D(path),'evenodd');
+    c.restore();
+  };
+  glyph(15,'M40 -13 H12 Q14 -4 34 -10 L36 -2 Q31 1 20 1 Q0 1 0 -16 Q0 -34 21 -34 Q42 -34 40 -13 Z M12 -20 H29 Q28 -27 21 -27 Q14 -27 12 -20 Z');
+  glyph(58,'M0 0 V-33 H12 V-29 Q19 -35 27 -34 Q40 -34 40 -21 V0 H28 V-18 Q28 -28 20 -25 Q12 -24 12 -18 V0 Z');
+  for(const left of [101,183])glyph(left,'M0 -16 Q0 -34 21 -34 Q42 -34 42 -16 Q42 1 21 1 Q0 1 0 -16 Z M12 -16 Q12 -25 21 -25 Q30 -25 30 -16 Q30 -7 21 -7 Q12 -7 12 -16 Z');
+  glyph(142,'M0 -33 H13 L21 -10 L30 -33 H43 L28 0 H14 Z');
+  c.restore();
   c.fillStyle = '#c8ced8';
   c.font = '28px Arial';
   for (const [i, t] of ['☼', '−', '+', '⏻'].entries()) c.fillText(t, 1536 + i * 111, 138);
@@ -118,6 +135,16 @@ export function fitC200(parent: T.Group, display: T.Mesh) {
     0.021,
     head,
   );
+  const trim: T.BufferGeometry[] = [];
+  for (let i=0;i<4;i++) {
+    const radius=i===3 ? .021 : .015;
+    trim.push(new T.TorusGeometry(radius,.00085,6,48).translate(.23+i*.04986,-.281,.022));
+  }
+  trim.push(new T.TorusGeometry(.011,.001,6,40).translate(0,.31,.022));
+  part(mergeGeometries(trim)!,chrome,0,0,0,head);
+  trim.forEach(g=>g.dispose());
+  // A specular catchlight inside the webcam's protective glass.
+  part(new T.SphereGeometry(.0013,10,6),new T.MeshBasicMaterial({color:0xb5d3ee}),-.002,.312,.027,head);
   const grille = document.createElement('canvas');
   grille.width = 64;
   grille.height = 64;
@@ -134,24 +161,31 @@ export function fitC200(parent: T.Group, display: T.Mesh) {
   const cloth = new T.CanvasTexture(grille);
   cloth.colorSpace = T.SRGBColorSpace;
   cloth.wrapS = cloth.wrapT = T.RepeatWrapping;
-  cloth.repeat.set(65, 3);
-  cloth.anisotropy = 4;
-  part(
-    box(0.892, 0.046, 0.026, 0.012),
-    new T.MeshStandardMaterial({ map: cloth, roughness: 0.68 }),
-    0,
-    -0.353,
-    -0.012,
-    head,
-  );
+  cloth.repeat.set(82,3);
+  cloth.anisotropy=8;
+  // Wrap the grille up both corner radii and roll the bottom lip under the case.
+  const grilleGeo=new T.PlaneGeometry(1,1,160,12);
+  const pos=grilleGeo.attributes.position;
+  const uv=grilleGeo.attributes.uv;
+  for(let i=0;i<pos.count;i++){
+    const u=uv.getX(i)*2-1, v=uv.getY(i);
+    const arc=Math.max(0,Math.abs(u)*.49-.394)/.096*1.32;
+    const radius=.085+.034*(1-v)*(1-.87*(1-Math.cos(arc)));
+    const x=Math.sign(u)*(Math.min(.394,Math.abs(u)*.49)+radius*Math.sin(arc));
+    const y=-.252-radius*Math.cos(arc)+.004;
+    const z=.009-.029*(1-v)**2-.014*(1-Math.cos(arc));
+    pos.setXYZ(i,x,y,z);
+  }
+  grilleGeo.computeVertexNormals();
+  part(grilleGeo,new T.MeshStandardMaterial({map:cloth,roughness:.66,side:T.DoubleSide}),0,0,0,head);
   // Bend the stand in side profile, then sweep across its width.
   const stand = new T.Shape();
-  stand.moveTo(0.147, 0);
+  stand.moveTo(-0.075, 0);
   stand.lineTo(-0.119, 0);
   stand.bezierCurveTo(-0.2, 0, -0.164, 0.127, -0.119, 0.216);
   stand.lineTo(-0.091, 0.216);
   stand.bezierCurveTo(-0.138, 0.075, -0.158, 0.016, -0.098, 0.016);
-  stand.lineTo(0.147, 0.016);
+  stand.lineTo(-0.075, 0.016);
   stand.closePath();
   const support = new T.ExtrudeGeometry(stand, {
     depth: 0.232,
@@ -159,23 +193,49 @@ export function fitC200(parent: T.Group, display: T.Mesh) {
     bevelSize: 0.004,
     bevelSegments: 4,
   }).rotateY(-Math.PI / 2);
-  part(support, ink, 0.116, 0.005, 0);
+  const graphite = new T.MeshPhysicalMaterial({
+    color:0x090a0c,roughness:.72,metalness:0,specularIntensity:.12
+  });
+  // Keep the black foot neutral under the amber practical light.
+  graphite.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float value=dot(outgoingLight,vec3(.2126,.7152,.0722));
+      outgoingLight=vec3(.92,.95,1.)*(.002+.018*value/(.035+value));
+      #include <opaque_fragment>
+    `);
+  };
+  part(support, graphite, 0.116, 0.005, -0.022).receiveShadow=true;
   const foot = shell(0.39, 0.284, 0.042, 0.042, 0.012).rotateX(-Math.PI / 2);
   part(
     foot,
-    new T.MeshStandardMaterial({ color: 0x131418, roughness: 0.48, metalness: 0.28 }),
+    graphite,
     0,
     0.003,
     0.022,
   ).receiveShadow = true;
-  part(
-    box(0.039, 0.002, 0.046, 0.001),
-    new T.MeshStandardMaterial({ color: 0x1570ab }),
-    -0.124,
-    0.019,
-    0.099,
-  );
-  part(box(0.035, 0.002, 0.042, 0.001), chrome, -0.081, 0.019, 0.099);
+  const sticker=document.createElement('canvas');
+  sticker.width=256;
+  sticker.height=300;
+  const label=sticker.getContext('2d')!;
+  const blue=label.createLinearGradient(0,0,220,300);
+  blue.addColorStop(0,'#59c3ef');
+  blue.addColorStop(.5,'#0655a1');
+  blue.addColorStop(1,'#072f55');
+  label.fillStyle=blue;
+  label.fillRect(0,0,256,300);
+  label.textAlign='center';
+  label.fillStyle='#fff';
+  label.font='italic bold 74px Arial';
+  label.fillText('intel',128,105);
+  label.font='bold 61px Arial';
+  label.fillText('Atom',128,190);
+  label.font='32px Arial';
+  label.fillText('INSIDE',128,255);
+  const decal=new T.CanvasTexture(sticker);
+  decal.colorSpace=T.SRGBColorSpace;
+  decal.anisotropy=8;
+  part(box(.039,.001,.046,.0004),chrome,-.145,.0185,.099);
+  part(new T.PlaneGeometry(.037,.044),new T.MeshStandardMaterial({map:decal,roughness:.45}),-.145,.0191,.099).rotation.x=-Math.PI/2;
   // Moulded rear cooling slots.
   const vents = new T.InstancedMesh(box(0.004, 0.048, 0.004, 0.001), ink, 54);
   for (let i = 0; i < 54; i++)

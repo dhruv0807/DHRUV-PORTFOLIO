@@ -1,5 +1,5 @@
-import { useExposure } from "./components/exposure";
-import { useRef, useState, useEffect } from "react";
+
+import { useImperativeHandle, useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import "./listening.css";
 
@@ -48,13 +48,12 @@ async function rank(files: File[]) {
   if (!songs.size || !albums.size) throw Error();
   return { songs: top(songs), albums: top(albums) };
 }
-export function Listening() {
+export function Listening({albumsRef}:{albumsRef:React.Ref<() => void>}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef(0);
-  const [baseDay, daylight] = useState(true);
   const [mounted, show] = useState(false);
-  useExposure(true, mounted);
-  const day = baseDay;
+
+
   const [data, set] = useState<Collection | null>(null);
   const [tab, select] = useState<keyof Collection>("songs");
   const [shelf, toggle] = useState(false);
@@ -98,6 +97,7 @@ export function Listening() {
   }, [mounted, items]);
   const current = items[index]!;
   const step = (n: number) => focus((i) => (i + n + items.length) % items.length);
+  useImperativeHandle(albumsRef,()=>()=>{select("albums"); flip(false); open();});
   function open() {
     try {
       set(JSON.parse(localStorage.getItem(key) ?? "null"));
@@ -118,7 +118,6 @@ export function Listening() {
           <dialog
             ref={dialog}
             className="records"
-            data-day={day}
             aria-label="Listening archive"
             onClose={() => show(false)}
             onKeyDown={(e) => {
@@ -151,15 +150,6 @@ export function Listening() {
                   </button>
                 ))}
               </div>
-              <button
-                className="disc-light"
-                aria-label="Switch album lighting"
-                title="Switch album lighting"
-                aria-pressed={baseDay}
-                onClick={() => daylight((v) => !v)}
-              >
-                {baseDay ? "☾" : "☀"}
-              </button>
               <button aria-label="Close music" onClick={() => dialog.current?.close()}>
                 ✕
               </button>

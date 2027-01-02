@@ -1,39 +1,47 @@
-import { gsap } from 'gsap';
+import { gsap } from "gsap";
 
 let animation: gsap.core.Tween | undefined;
 let goal = 0;
 const instant = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches || !!document.querySelector('[data-paused=true]');
+  matchMedia("(prefers-reduced-motion: reduce)").matches ||
+  !!document.querySelector("[data-paused=true]");
 const stop = () => {
   animation?.kill();
   animation = undefined;
 };
 function glide(y: number, duration: number) {
   stop();
-  goal = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
+  goal = Math.max(
+    0,
+    Math.min(y, document.documentElement.scrollHeight - innerHeight),
+  );
   if (instant()) {
-    window.scrollTo({ top: goal, behavior: 'instant' });
+    window.scrollTo({ top: goal, behavior: "instant" });
     return;
   }
   const pos = { y: scrollY };
   animation = gsap.to(pos, {
     y: goal,
     duration,
-    ease: 'power2.inOut',
-    onUpdate: () => window.scrollTo({ top: pos.y, behavior: 'instant' }),
+    ease: "power2.inOut",
+    onUpdate: () => window.scrollTo({ top: pos.y, behavior: "instant" }),
     onComplete: () => {
       animation = undefined;
     },
   });
 }
 export function visitSection(section: HTMLElement) {
-  section.querySelector<HTMLElement>('h1,h2')?.focus({ preventScroll: true });
+  section.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true });
   const delta = section.getBoundingClientRect().top;
-  glide(scrollY + delta, Math.min(2.45, 1.05 + (Math.abs(delta) / innerHeight) * 0.28));
+  glide(
+    scrollY + delta,
+    Math.min(2.45, 1.05 + (Math.abs(delta) / innerHeight) * 0.28),
+  );
 }
 
 // Retain native touch, keyboard, zoom, and panel scrolling.
 export function setupScroll() {
+  let position = 0;
   let wheelFrame = 0,
     previous = 0;
   function reset() {
@@ -44,19 +52,26 @@ export function setupScroll() {
   function tick(now: number) {
     const elapsed = Math.min(50, Math.max(1, now - previous));
     previous = now;
-    const left = goal - scrollY;
+    const left = goal - position;
     if (
-      Math.abs(left) < 1 ||
       instant() ||
-      document.querySelector('dialog[open],[data-modal=true],[data-mode=focus_main]')
+      document.querySelector(
+        "dialog[open],[data-modal=true],[data-mode=focus_main]",
+      )
     ) {
       wheelFrame = 0;
       return;
     }
-    window.scrollTo({
-      top: scrollY + Math.sign(left) * Math.max(1, Math.abs(left) * (1 - Math.exp(-elapsed / 140))),
-      behavior: 'instant',
-    });
+    // Retain fractional trackpad deltas even when scrollY rounds to whole pixels.
+    position =
+      Math.abs(left) < 0.5
+        ? goal
+        : position + left * (1 - Math.exp(-elapsed / 155));
+    window.scrollTo({ top: position, behavior: "instant" });
+    if (position === goal) {
+      wheelFrame = 0;
+      return;
+    }
     wheelFrame = requestAnimationFrame(tick);
   }
   function wheel(e: WheelEvent) {
@@ -67,7 +82,9 @@ export function setupScroll() {
       e.defaultPrevented ||
       Math.abs(e.deltaY) <= Math.abs(e.deltaX) ||
       instant() ||
-      document.querySelector('dialog[open],[data-modal=true],[data-mode=focus_main]')
+      document.querySelector(
+        "dialog[open],[data-modal=true],[data-mode=focus_main]",
+      )
     ) {
       reset();
       return;
@@ -84,16 +101,19 @@ export function setupScroll() {
       ),
     );
     if (!wheelFrame) {
+      position = scrollY;
       previous = performance.now();
       wheelFrame = requestAnimationFrame(tick);
     }
   }
-  const events = ['pointerdown', 'touchstart', 'keydown', 'resize'];
-  events.forEach((event) => window.addEventListener(event, reset, { passive: true }));
-  window.addEventListener('wheel', wheel, { passive: false });
+  const events = ["pointerdown", "touchstart", "keydown", "resize"];
+  events.forEach((event) =>
+    window.addEventListener(event, reset, { passive: true }),
+  );
+  window.addEventListener("wheel", wheel, { passive: false });
   return () => {
     reset();
     events.forEach((event) => window.removeEventListener(event, reset));
-    window.removeEventListener('wheel', wheel);
+    window.removeEventListener("wheel", wheel);
   };
 }

@@ -1,4 +1,5 @@
-
+import { drawTerminal } from './ClassicTerminal';
+import { metroTrain, trainState } from "./MetroTrain";
 import * as THREE from "three";
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
@@ -29,11 +30,6 @@ export class ScreenRenderers {
   public sideCtx = this.sideCanvas.getContext("2d")!;
   public sideTex = texFromCanvas(this.sideCanvas);
 
-  // Laptop Canvas
-  public lapCanvas = makeCanvas(512, 360);
-  public lapCtx = this.lapCanvas.getContext("2d")!;
-  public lapTex = texFromCanvas(this.lapCanvas);
-
   // Wall Art Canvas (Dynamic)
   public artCanvas = makeCanvas(600, 800);
   public artCtx = this.artCanvas.getContext("2d")!;
@@ -45,196 +41,49 @@ export class ScreenRenderers {
   }
 
   private photos = new Map<string, HTMLImageElement>();
+  private readonly train = metroTrain(this.photos);
   private lastMain = "";
-  private lastSide = "";
-  private clock = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  public loadPicture(refresh: () => void) {
+  public loadPicture(refresh: () => void, manager: THREE.LoadingManager) {
     const update = () => {
-      this.lastMain = this.lastSide = "";
-      const c = this.lapCtx;
-      c.fillStyle = "#1d1c1b";
-      c.fillRect(0, 0, 512, 360);
-      this.text(c, "Camera roll", 20, 36, 23);
-      this.text(c, "Digicam ↗", 385, 35, 19);
-      ["metro", "kuromi", "beach", "city", "cinema", "roadtrip"].forEach(
-        (key, i) => {
-          this.crop(
-            c,
-            key,
-            14 + (i % 3) * 163,
-            57 + Math.floor(i / 3) * 147,
-            157,
-            141,
-          );
-        },
-      );
-      this.lapTex.needsUpdate = true;
+      this.lastMain = "";
       refresh();
     };
-    for (const id of [
-      "metro",
-      "city",
-      "ceramic",
-      "kuromi",
-      "beach",
-      "cinema",
-      "roadtrip",
-    ]) {
+    for (const id of ["station","train"]) {
       const im = new Image();
       this.photos.set(id, im);
-      im.onload = update;
-      im.src =
-        id === "ceramic" ? "/ceramic.webp" : "/digicam/photo-" + id + ".jpg";
+      manager.itemStart(id);
+      im.onload = im.onerror = () => {
+        update();
+        manager.itemEnd(id);
+      };
+      im.src = "/metro/" + id + ".webp";
     }
-    void document.fonts.load("100px Instrument").then(update);
+    manager.itemStart("screen-fonts");
+    void Promise.allSettled(
+      ["500 20px \"JetBrains Mono\"", "100px Instrument", "100px Anton", "700 80px Inter"].map((f) =>
+        document.fonts.load(f),
+      ),
+    ).then(() => {
+      update();
+      manager.itemEnd("screen-fonts");
+    });
     update();
   }
-  private crop(
-    c: CanvasRenderingContext2D,
-    id: string,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-  ) {
-    const im = this.photos.get(id);
-    if (!im?.naturalWidth) return;
-    const scale = Math.max(w / im.naturalWidth, h / im.naturalHeight);
-    const sw = w / scale,
-      sh = h / scale;
-    c.drawImage(
-      im,
-      (im.naturalWidth - sw) / 2,
-      (im.naturalHeight - sh) / 2,
-      sw,
-      sh,
-      x,
-      y,
-      w,
-      h,
-    );
+  public renderMainScreen(time:number) {
+    const {front,doors,warning}=trainState(time);
+    const key=front > -180 && front < 4610
+      ? [Math.round(front*4), Math.round(doors*160), warning].join(":") : "station";
+    if(this.lastMain===key)return;
+    this.lastMain=key;
+    this.train(this.scrCtx,time);
+    this.scrTex.needsUpdate=true;
   }
-  private text(
-    c: CanvasRenderingContext2D,
-    word: string,
-    x: number,
-    y: number,
-    size: number,
-    ink = "#fff8e9",
-    display = false,
-  ) {
-    c.fillStyle = ink;
-    c.font =
-      size +
-      "px " +
-      (display ? "Instrument,Georgia,serif" : "Inter,Arial,sans-serif");
-    c.fillText(word, x, y);
-  }
-  public renderMainScreen(t: number, time: number) {
-    const chapter =
-      t < 0.12
-        ? 0
-        : t < 0.28
-          ? 1
-          : t < 0.46
-            ? 2
-            : t < 0.64
-              ? 3
-              : t < 0.8
-                ? 4
-                : t < 0.92
-                  ? 5
-                  : 6;
-    const key =
-      chapter === 2 ? "train" + Math.floor(time * 14) : String(chapter);
-    if (this.lastMain === key) return;
-    this.lastMain = key;
-    const c = this.scrCtx;
-    c.fillStyle = "#19181a";
-    c.fillRect(0, 0, 1024, 576);
-    if (chapter === 2) {
-      // An illustrated journey, independent of live train data.
-      c.fillStyle = "#163c98";
-      c.fillRect(0, 0, 1024, 576);
-      this.text(c, "Mumbai Metro", 45, 69, 36);
-      this.text(c, "Line 1", 871, 69, 33);
-      c.fillStyle = "#ffffff66";
-      c.fillRect(48, 103, 928, 2);
-      this.text(c, "Versova   →   Ghatkopar", 42, 231, 78);
-      const stops = [
-        "Versova",
-        "D.N. Nagar",
-        "Azad Nagar",
-        "Andheri",
-        "Western Express Hwy",
-        "Chakala",
-        "Airport Road",
-        "Marol Naka",
-        "Saki Naka",
-        "Asalpha",
-        "Jagruti Nagar",
-        "Ghatkopar",
-      ];
-      const progress = ((time % 36) / 36) * (stops.length - 1);
-      c.fillStyle = "#fff";
-      c.fillRect(58, 323, 907, 6);
-      stops.forEach((_, i) => {
-        c.beginPath();
-        c.arc(58 + (i * 907) / 11, 326, 10, 0, Math.PI * 2);
-        c.fill();
-      });
-      c.fillStyle = "#ffcd57";
-      c.beginPath();
-      c.arc(58 + (progress * 907) / 11, 326, 21, 0, Math.PI * 2);
-      c.fill();
-      this.text(c, "Next stop", 48, 442, 25, "#c1d2fa");
-      this.text(c, stops[Math.floor(progress) + 1], 45, 510, 47);
-      this.text(c, "Try kiosk ↗", 776, 510, 35, "#ffcd57");
-    } else if (chapter === 3) {
-      this.crop(c, "ceramic", 0, 0, 1024, 576);
-    } else if (chapter === 4) {
-      this.crop(c, "city", 0, 0, 1024, 576);
-      c.fillStyle = "#10081255";
-      c.fillRect(0, 0, 1024, 576);
-      this.text(c, "Digicam", 38, 506, 175, "#fff8e9", true);
-    } else if (chapter === 5) {
-      this.crop(c, "ceramic", 0, 0, 506, 576);
-      this.crop(c, "metro", 518, 0, 506, 576);
-    } else if (chapter === 6) {
-      this.crop(c, "beach", 0, 0, 1024, 576);
-      c.fillStyle = "#13121480";
-      c.fillRect(0, 0, 1024, 576);
 
-    } else {
-      this.crop(c, "metro", 0, 0, 1024, 576);
-      c.fillStyle = "#18110e38";
-      c.fillRect(0, 0, 1024, 576);
-      this.text(c, "Mumbai Metro", 42, 492, 112, "#ffffff");
-      this.text(c, "↗", 910, 485, 58);
-    }
-    this.scrTex.needsUpdate = true;
+  public renderSideScreen(time:number) {
+    drawTerminal(this.sideCtx,time);
+    this.sideTex.needsUpdate=true;
   }
-  public renderSideScreen(t: number, _time: number) {
-    const now = this.clock.format(new Date());
-    const id = t >= 0.28 && t < 0.46 ? "metro" : "city";
-    if (this.lastSide === id + now) return;
-    this.lastSide = id + now;
-    const c = this.sideCtx;
-    c.fillStyle = "#2e2224";
-    c.fillRect(0, 0, 512, 840);
-    this.crop(c, id, 0, 0, 512, 840);
-    c.fillStyle = "#0e0c1950";
-    c.fillRect(0, 0, 512, 840);
-    c.textAlign = "center";
-    this.text(c, "Mumbai", 256, 85, 32);
-    this.text(c, now, 256, 208, 110);
-    c.textAlign = "left";
-    this.sideTex.needsUpdate = true;
-  }
+
   public renderWallArt(time: number) {
     const w = this.artCanvas.width;
     const h = this.artCanvas.height;

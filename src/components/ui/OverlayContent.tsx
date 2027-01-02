@@ -1,11 +1,14 @@
 
 import { gsap } from 'gsap';
+import { SplitText } from 'gsap/SplitText';
 import React, { useState } from 'react';
-import { ArrowUpRight, Box, Zap } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Skills } from './Skills';
-import { BIO_DATA } from '../../data/portfolioData';
+import { BIO_DATA, METRO_FIGMA, MUG_VIDEO, DIGICAM_SITE } from '../../data/portfolioData';
 import { PlaygroundType } from '../../types';
 import { sound } from '../../utils/soundEngine';
+
+gsap.registerPlugin(SplitText);
 
 interface OverlayContentProps {
   inspect?: () => void;
@@ -28,31 +31,36 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
   React.useLayoutEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const context = gsap.context(() => {
-      gsap.from('.desk-heading h1', {
-        y: 18,
+      gsap.from('.desk-heading h1 span', {
+        yPercent: 110,
         opacity: 0,
-        duration: 0.84,
-        stagger: 0.09,
+        duration: 1.22,
+        stagger: 0.065,
         ease: 'power3.out',
       });
     });
-    const fades = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          gsap.fromTo(
-            entry.target,
-            { y: 20, opacity: 0.25 },
-            { y: 0, opacity: 1, duration: 0.52, ease: 'power2.out', clearProps: 'transform,opacity' },
-          );
-          fades.unobserve(entry.target);
-        }
+    // Split the rendered lines, so the sequence follows wrapping after a
+    // font load or a viewport change. Leave links and buttons intact.
+    const splits = Array.from(document.querySelectorAll<HTMLElement>(
+      '.story > section:nth-child(n+2):nth-child(-n+5) > div',
+    ), panel => !panel.querySelector("h2") ? null : SplitText.create(panel.querySelectorAll(':scope > h2, :scope > p.font-sans'), {
+      type: 'lines',
+      mask: 'lines',
+      tag: 'span',
+      linesClass: 'project-line',
+      autoSplit: true,
+      onSplit({ lines }) {
+        const gap = Math.min(90, 420 / lines.length);
+        lines.forEach((line, i) => {
+          const style = (line as HTMLElement).style;
+          style.setProperty('--arrival', (45 + i * gap) + 'ms');
+          style.setProperty('--departure', (i * 24) + 'ms');
+        });
+        panel.style.setProperty('--links-delay', (60 + lines.length * gap) + 'ms');
       },
-      { threshold: 0.06 },
-    );
-    document.querySelectorAll('.story > section:not(:first-child) > div').forEach((el) => fades.observe(el));
+    }));
     return () => {
-      fades.disconnect();
+      splits.forEach(split => split?.revert());
       context.revert();
     };
   }, []);
@@ -72,10 +80,11 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
     <main className="story relative z-10 w-full">
       <section className="desk-cover">
         <div className="desk-heading">
-          <h1>I design interfaces and build interactive 3D experiences.</h1>
+          <h1 aria-label="Dhruv Rajput"><span>Dhruv</span> <span>Rajput</span></h1>
+          <p>Creative engineer<br/>Design, code &amp; 3D</p>
         </div>
         <div className="desk-frame">
-          {inspect && <button onClick={inspect}>Inspect the PC <ArrowUpRight size={16}/></button>}
+          {inspect && <button className="inspect-link" onClick={inspect}>Inspect the PC <ArrowUpRight size={16}/></button>}
         </div>
       </section>
 
@@ -87,13 +96,11 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
           </div>
 
           <h2 tabIndex={-1} className="font-display font-extrabold text-3xl sm:text-4xl text-white mb-4">
-            Behind the desk
+            Hi, I’m Dhruv.
           </h2>
 
           <p className="text-sm sm:text-base text-white/80 leading-relaxed mb-6 font-sans">
-            I move between product design, game development and systems engineering. On macOS, I traced silent
-            audio through HybridMac and changed its diagnostics to distinguish silent input from output
-            underruns.
+            I design interfaces and build 3D experiences. Some days I’m modelling a camera lens. Others, I’m tracking down why a Mac audio driver went silent.
           </p>
 
           <div className="grid grid-cols-2 gap-4 pt-2 border-t border-white/10">
@@ -127,108 +134,23 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
             <span className="text-xs font-mono-code text-[#6ee7d8] tracking-widest uppercase">
               02　 /　 Transit design
             </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono-code bg-[#6ee7d8]/10 text-[#6ee7d8]">
-              React 18 · TypeScript
-            </span>
           </div>
-
-          <h2 tabIndex={-1} className="font-display font-black text-3xl sm:text-4xl text-white mb-2">
-            Mumbai Metro
-          </h2>
-
-          <p className="text-[#f4a259] font-mono-code text-xs mb-4">
-            Can you buy a ticket before the next train arrives?
-          </p>
-
-          <p className="text-sm text-white/80 leading-relaxed mb-6 font-sans">
-            Choose a station, buy a ticket and find a quieter coach in my multilingual kiosk prototype.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => {
-                sound.playClick(1100);
-                onOpenPlayground('metro');
-              }}
-              className="px-5 py-2.5 rounded-xl bg-[#6ee7d8] text-black font-semibold text-xs font-mono-code uppercase hover:bg-white transition-colors cursor-pointer flex items-center gap-2 shadow-lg"
-            >
-              <Zap size={14} />
-              <span>Try the kiosk</span>
-            </button>
-            <a
-              href="https://www.figma.com/design/Ezn7j8EIkXzsN02pddvjih/MUMBAI-METROOOOOOOO?node-id=0-1&t=yib6MzaHCD7NjV0r-1"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => sound.playClick(1000)}
-              className="px-4 py-2.5 rounded-xl bg-[#00a8e8]/20 hover:bg-[#00a8e8]/40 border border-[#00a8e8]/50 text-white font-mono-code text-xs transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <span>Figma</span>
-              <ArrowUpRight size={14} className="text-[#6ee7d8]" />
+          <h2 tabIndex={-1}>Mumbai Metro</h2>
+          <p className="font-sans">A multilingual ticketing flow for Mumbai Metro, from choosing a station to finding a quieter coach.</p>
+          <div className="flex flex-wrap">
+            <a className="metro-file" href={METRO_FIGMA} target="_blank" rel="noopener noreferrer">
+              Open in Figma <ArrowUpRight size={16}/>
             </a>
-            <button
-              aria-label="Case study: Mumbai Metro"
-              onClick={() => onSelectProject('mumbai-metro')}
-              className="px-4 py-2.5 rounded-xl glass-panel border border-white/20 text-white font-mono-code text-xs hover:border-[#6ee7d8] transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <span>Case study</span>
-              <ArrowUpRight size={14} />
-            </button>
           </div>
         </div>
       </section>
 
       {/* Section 3: CASE STUDY 02 - BLENDER 3D TOTORO MUG & DONUT [320vh - 440vh] */}
       <section className="min-h-screen w-full flex items-center justify-start p-6 lg:p-16 pointer-events-none">
-        <div className="max-w-xl glass-panel-amber p-8 sm:p-10 rounded-3xl border border-[#f4a259]/40 pointer-events-auto shadow-[0_0_40px_rgba(244,162,89,0.1)]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-mono-code text-[#f4a259] tracking-widest uppercase">
-              03　 /　 Material study
-            </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono-code bg-[#f4a259]/10 text-[#f4a259]">
-              Blender 4.x · Geometry Nodes
-            </span>
-          </div>
-
-          <h2 tabIndex={-1} className="font-display font-black text-3xl sm:text-4xl text-white mb-2">
-            Totoro mug &amp; donut
-          </h2>
-
-          <button className="render-preview" onClick={() => onSelectProject('blender-donut-cup')}>
-            <img
-              src="/ceramic.webp"
-              loading="lazy"
-              alt="Inspect the original ceramic mug and doughnut render"
-            />
-          </button>
-          <p hidden>
-            Custom sculpted Totoro ceramic mug, glossy strawberry glaze with dripping physics, saucer plate
-            &amp; scattered sprinkles.
-          </p>
-
-          <p className="text-sm text-white/80 leading-relaxed mb-6 font-sans">
-            A Blender study in how light moves across ceramic, strawberry icing and baked dough.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => {
-                sound.playClick(1100);
-                onOpenPlayground('donut');
-              }}
-              className="px-5 py-2.5 rounded-xl bg-[#f4a259] text-black font-semibold text-xs font-mono-code uppercase hover:bg-white transition-colors cursor-pointer flex items-center gap-2"
-            >
-              <Box size={14} />
-              <span>Explore materials</span>
-            </button>
-            <button
-              aria-label="Case study: Blender"
-              onClick={() => onSelectProject('blender-donut-cup')}
-              className="px-4 py-2.5 rounded-xl glass-panel border border-white/20 text-white font-mono-code text-xs hover:border-[#f4a259] transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <span>Case study</span>
-              <ArrowUpRight size={14} />
-            </button>
-          </div>
+        <div className="watch-study">
+            <a href={MUG_VIDEO} target="_blank" rel="noopener noreferrer">
+              Watch on YouTube <ArrowUpRight size={17}/>
+            </a>
         </div>
       </section>
 
@@ -247,7 +169,7 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
           </button>
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={onOpenDigicam}>Photo gallery</button>
-            <a href="https://digicam-beryl.vercel.app/" target="_blank" rel="noopener">
+            <a href={DIGICAM_SITE} target="_blank" rel="noopener">
               Live project ↗
             </a>
             <a href="https://github.com/dhruv0807/digicam" target="_blank" rel="noopener">
@@ -262,7 +184,7 @@ export const OverlayContent: React.FC<OverlayContentProps> = ({
       {/* Section 6: CONTACT & TRANSMISSION [660vh - 750vh] */}
       <section className="min-h-screen w-full flex items-center justify-center p-6 lg:p-16 pointer-events-none">
         <div className="w-full max-w-4xl glass-panel-glow p-8 sm:p-12 rounded-3xl border border-[#6ee7d8]/40 pointer-events-auto text-center relative overflow-hidden">
-          <h2 tabIndex={-1}>Get in touch.</h2>
+          <h2 tabIndex={-1}>Let’s talk.</h2>
           <div className="contact-line">
             <a href={'mailto:' + BIO_DATA.email}>{BIO_DATA.email}</a>
             <button onClick={handleCopyEmail} aria-live="polite">

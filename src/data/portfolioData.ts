@@ -10,6 +10,10 @@ export const STORY_BEATS: StoryBeat[] = [
   { id: 'transmit', name: 'CONTACT', subtitle: 'Get in touch', range: [0.92, 1.00], cameraNodeIndex: 6 }
 ];
 
+export const MUG_VIDEO='https://youtu.be/2eWrtdwnSKQ';
+export const DIGICAM_SITE='https://digicam-beryl.vercel.app/';
+export const METRO_FIGMA = 'https://www.figma.com/design/Ezn7j8EIkXzsN02pddvjih/MUMBAI-METROOOOOOOO?node-id=0-1&t=yib6MzaHCD7NjV0r-1';
+
 export const PROJECTS: ProjectCaseStudy[] = [
   {
     id: 'mumbai-metro',
@@ -72,7 +76,7 @@ export class MetroRoutingEngine {
 }`,
     // Offline (404).     paperUrl: 'https://github.com/dhruv0807/mumbai-metro-redesign',
     // Offline (404).     githubUrl: 'https://github.com/dhruv0807/mumbai-metro-redesign',
-    figmaUrl: 'https://www.figma.com/design/Ezn7j8EIkXzsN02pddvjih/MUMBAI-METROOOOOOOO?node-id=0-1&t=yib6MzaHCD7NjV0r-1',
+    figmaUrl: METRO_FIGMA,
     demoUrl: '#',
     playgroundType: 'metro',
     accentColor: '#6ee7d8'
