@@ -206,4 +206,5 @@ export function contourKeyboard(parent: T.Mesh) {
   tray.position.y = .0081;
   parent.add(tray);
   parent.traverse((child) => (child.name = "contour_keyboard"));
+  return resin;
 }

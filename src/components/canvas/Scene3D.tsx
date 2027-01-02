@@ -1,3 +1,5 @@
+import { standingDesk } from './StandingDesk';
+import {furnish} from './Room';
 import {valentine} from './Valentine';
 import {albumStack} from './AlbumStack';
 import type { DeskProjection, Quad } from '../ui/StudioBoot';
@@ -11,7 +13,7 @@ import {compactCamera,warmLights} from './AfterHours';
 import {portraitStand,ceramicBody,coffee,pastry,sugarPose} from './DeskStudy';
 import { fitC200 } from './LenovoC200';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { keybed, turned, leafBlade, studioReflections, timber } from './StudioDetails';
+import { keybed, turned, studioReflections, timber } from './StudioDetails';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { ThemeMode, CameraMode } from '../../types';
@@ -95,7 +97,13 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       powerPreference: 'high-performance',
       alpha: false
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, width<900?1.25:1.5,Math.sqrt(2500000/(width*height))));
+    // Preserve native high-DPI detail, with a bounded framebuffer on large displays.
+    let pixelBudget = width < 900 ? 2800000 : 6300000;
+    let slowSeconds = 0;
+    function sceneRatio(w:number,h:number) {
+      return Math.min(window.devicePixelRatio, 2, Math.sqrt(pixelBudget/(w*h)));
+    }
+    renderer.setPixelRatio(sceneRatio(width,height));
     renderer.setSize(width, height);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -139,14 +147,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       lastState='';
     };
     screenRenderers.loadPicture(()=>{lastState=''},manager);
-    const matDesk = timber(()=>{lastState=''},manager);
     const matDeskLeg = new THREE.MeshStandardMaterial({ color: 0x222328, roughness: 0.5, metalness: 0.4 });
     const matPlastic = new THREE.MeshStandardMaterial({ color: 0x272b36, roughness: 0.4, metalness: 0.2 });
     const matCeramic = new THREE.MeshPhysicalMaterial({ color: 0xf8f6f0, roughness: 0.15, metalness: 0.0, clearcoat: 0.9 });
     const matWood = new THREE.MeshStandardMaterial({ color: 0x38281d, roughness: 0.7 });
-    const matLeaf = new THREE.MeshStandardMaterial({ color: 0x2e6644, roughness: 0.75, side:THREE.DoubleSide });
-    const matPot = new THREE.MeshStandardMaterial({ color: 0xba5a36, roughness: 0.85 });
-
     // Floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), matFloor);
     floor.rotation.x = -Math.PI / 2;
@@ -205,26 +209,34 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     room.add(desk);
     desk.position.set(0, 0, 0);
 
-    const deskTop = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.05, 1.05, 3, .012), matDesk);
-    deskTop.position.set(0, 0.75, 0);
-    deskTop.castShadow = true;
-    deskTop.receiveShadow = true;
-    desk.add(deskTop);
+    const standing = new URLSearchParams(location.search).get('desk') === 'wood' ? null : standingDesk();
+    if (!standing) {
+      const matDesk = timber(()=>{lastState=''},manager);
+      const deskTop = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.05, 1.05, 3, .012), matDesk);
+      deskTop.position.set(0, 0.75, 0);
+      deskTop.castShadow = true;
+      deskTop.receiveShadow = true;
+      desk.add(deskTop);
 
-    const legGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.75, 16);
-    [
-      [-1.2, 0.375, -0.42],
-      [1.2, 0.375, -0.42],
-      [-1.2, 0.375, 0.42],
-      [1.2, 0.375, 0.42]
-    ].forEach(p => {
-      const leg = new THREE.Mesh(legGeo, matDeskLeg);
-      leg.position.set(...(p as [number, number, number]));
-      leg.castShadow = true;
-      desk.add(leg);
-    });
+      const legGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.75, 16);
+      [
+        [-1.2, 0.375, -0.42],
+        [1.2, 0.375, -0.42],
+        [-1.2, 0.375, 0.42],
+        [1.2, 0.375, 0.42]
+      ].forEach(p => {
+        const leg = new THREE.Mesh(legGeo, matDeskLeg);
+        leg.position.set(...(p as [number, number, number]));
+        leg.castShadow = true;
+        desk.add(leg);
+      });
 
-    desk.add(deskMat());
+    } else {
+      desk.add(standing.desk);
+    }
+
+    const pad = deskMat();
+    desk.add(pad);
 
     /* ---------- Monitors ---------- */
     const monitorBaseGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.012, 24);
@@ -343,7 +355,16 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     keyboard.position.set(0, 0.788, 0.1);
     keyboard.castShadow = true;
     desk.add(keyboard);
-    contourKeyboard(keyboard);
+    const caps = contourKeyboard(keyboard);
+    // Preserve the original night colours and blue LEDs. Give the fabric,
+    // laminate and keycaps distinct white points in direct daylight.
+    const whites = [
+      ...(standing ? [{material:standing.laminate, gain:.50}] : []),
+      {material:pad.material[0], gain:.37},
+      {material:pad.material[1], gain:.43},
+      {material:keyboard.material, gain:.49},
+      {material:caps, gain:.44},
+    ].map(({material,gain})=>({material,gain,base:material.color.clone()}));
     const trackpad = new THREE.Mesh(new RoundedBoxGeometry(.148,.0004,.091,2,.00019),matDeskLeg);
     trackpad.position.set(0,.0081,.064);
     laptop.add(trackpad);
@@ -731,40 +752,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
     });
 
-    /* ---------- Monstera Plant ---------- */
-    const plant = new THREE.Group();
-    plant.position.set(1.56, 0, -.74);
-    room.add(plant);
-
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 0.45, 20), matPot);
-    pot.position.y = 0.225;
-    pot.castShadow = true;
-    plant.add(pot);
-
-    const plantLeaves: THREE.Group[] = [];
-    for (let i = 0; i < 11; i++) {
-      const leafGroup = new THREE.Group();
-      leafGroup.position.y = 0.4 + i * 0.055;
-      leafGroup.rotation.y = i * 2.399; // Golden ratio
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.58, 6), matLeaf);
-      stem.position.set(0.2, 0.2, 0);
-      stem.rotation.z = -0.85;
-      leafGroup.add(stem);
-
-      const blade = new THREE.Mesh(leafBlade(), matLeaf);
-      blade.position.set(0.45, 0.4, 0);
-      blade.rotation.z = -0.95;
-      blade.rotation.y = 0.3;
-      blade.castShadow = true;
-      leafGroup.add(blade);
-
-      plantLeaves.push(leafGroup);
-      plant.add(leafGroup);
-    }
-
+    const decor=furnish(room,manager);
     /* ---------- Dynamic Generative Wall Art (Back Wall) ---------- */
     const wallArtFrame = new THREE.Group();
-    wallArtFrame.position.set(-1.8, 2.7, -3.18);
+    wallArtFrame.position.set(-1.68, 1.31, -3.076);
     wallArtFrame.name = 'wall_art_interactive';
     room.add(wallArtFrame);
 
@@ -1114,6 +1105,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     let interpolatedScroll = 0;
 
     let followSpeed=0;
+    const phases={night:0,sunset:.5,day:1};
+    let phase=phases[stateRef.current.theme];
+    const themeColors=(night:number,dusk:number,day:number)=>[night,dusk,day].map(hex=>new THREE.Color(hex));
+    const fill=themeColors(0xabbcff,0xffb999,0xdaf2ff);
+    const haze=themeColors(0x0a0c2b,0x2d1810,0x8ad7ff);
+    const ambient=themeColors(0x6254b9,0xffc3a3,0xfff8ee);
+    const sun=themeColors(0x997acb,0xff7733,0xfff5ea);
+    const blend=(out:THREE.Color,colors:THREE.Color[])=>{
+      const i=phase<.5?0:1;
+      out.lerpColors(colors[i],colors[i+1],THREE.MathUtils.smoothstep(phase*2-i,0,1));
+    };
     const chapters=Array.from(containerRef.current.parentElement!.querySelectorAll('.story > section'))
       .slice(1,5).map((section,index)=>{
         const [start,end]=STORY_BEATS[index+1].range;
@@ -1141,7 +1143,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
       if(still && !playFilm && lastState===token)return;
       const inspectingMetro=state.cameraMode==='focus_main' && state.inspectionView==='pc';
-      if(!still && !moving && !inspectingMetro && !(inspectingMac && playFilm) && now-lastTime < 31)return;
+      if(!still && !moving && !inspectingMetro && !(inspectingMac && playFilm) && phase===phases[state.theme] && now-lastTime < 31)return;
       display.update(playFilm,film.duration?film.currentTime/film.duration:0);
       lastState=token;
       const dt=Math.min(.1,(now-lastTime)/1000);
@@ -1152,7 +1154,16 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       frameCount++;
       fpsTimer = (now - fpsStart)/1000;
       if (fpsTimer >= 1.0) {
-        onFpsUpdate?.(Math.round((frameCount / fpsTimer)));
+        const fps = frameCount / fpsTimer;
+        onFpsUpdate?.(Math.round(fps));
+        // Ignore loading stalls and intentionally paused frames. Step down
+        // only after sustained pressure, without oscillating between sizes.
+        slowSeconds = !still && elapsed > 4 && fps < 24 ? slowSeconds + 1 : 0;
+        if (slowSeconds >= 2 && canvas.width * canvas.height > 2600000) {
+          pixelBudget = Math.max(2500000, canvas.width * canvas.height * .72);
+          renderer.setPixelRatio(sceneRatio(window.innerWidth,window.innerHeight));
+          slowSeconds = 0;
+        }
         frameCount = 0;
         fpsTimer = 0; fpsStart=now;
       }
@@ -1234,11 +1245,14 @@ export const Scene3D: React.FC<Scene3DProps> = ({
         camera.lookAt(target);
       }
 
-      // Plant waving animation
-      plantLeaves.forEach((leaf, idx) => {
-        leaf.rotation.z = Math.sin(elapsed * 1.5 + idx * 0.5) * 0.04;
-      });
-
+      const destination=phases[state.theme];
+      const phaseStep=dt/6.4;
+      phase=still?destination:phase+THREE.MathUtils.clamp(destination-phase,-phaseStep,phaseStep);
+      const daylight=THREE.MathUtils.smoothstep(phase,0,1);
+      decor.update(daylight,elapsed);
+      for(const {material,gain,base} of whites){
+        material.color.copy(base).multiplyScalar(1-(1-gain)*daylight);
+      }
       // Speaker cone pulsing on audio
       speakerCones.forEach(cone => {
         const scale = 1.0 + Math.sin(elapsed * 8) * 0.06;
@@ -1268,23 +1282,19 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       // Lighting themes interpolation
       const curTheme = stateRef.current.theme;
       lights(curTheme!=='day' && state.isLampOn);
-      bounce.intensity=state.isLampOn?(curTheme==='day'?1:8):.85;
-      cyanFill.color.lerp(new THREE.Color(curTheme==='day'?0xdaf2ff:curTheme==='sunset'?0xffb999:0xabbcff),still?1:Math.min(1,dt*3));
-      cyanFill.intensity=curTheme==='night'?3.2:2.4;
-      const targetFog = curTheme === 'day' ? new THREE.Color(0x8ad7ff) : curTheme === 'sunset' ? new THREE.Color(0x2d1810) : new THREE.Color(0x0a0c2b);
-      const targetAmbColor = curTheme === 'day' ? new THREE.Color(0xfff8ee) : curTheme === 'sunset' ? new THREE.Color(0xffc3a3) : new THREE.Color(0x6254b9);
-      const targetAmbInt = curTheme === 'day' ? 2.4 : curTheme === 'sunset' ? 2.0 : 1.4;
-      const targetSunColor = curTheme === 'day' ? new THREE.Color(0xfff5ea) : curTheme === 'sunset' ? new THREE.Color(0xff7733) : new THREE.Color(0x997acb);
-      const targetSunInt = curTheme === 'day' ? 4.5 : curTheme === 'sunset' ? 4.8 : 2.4;
-
-      if (scene.fog) {
-        scene.fog.color.lerp(targetFog, still?1:dt*3);
+      const evening=THREE.MathUtils.smoothstep(phase,0,.5);
+      const morning=THREE.MathUtils.smoothstep(phase,.5,1);
+      bounce.intensity=state.isLampOn?8-7*morning:.85;
+      blend(cyanFill.color,fill);
+      cyanFill.intensity=3.2-.8*evening;
+      if(scene.fog){
+        blend(scene.fog.color,haze);
         renderer.setClearColor(scene.fog.color);
       }
-      ambLight.color.lerp(targetAmbColor, still?1:dt*3);
-      ambLight.intensity = THREE.MathUtils.lerp(ambLight.intensity, targetAmbInt, still?1:dt*3);
-      sunMoonLight.color.lerp(targetSunColor, still?1:dt*3);
-      sunMoonLight.intensity = THREE.MathUtils.lerp(sunMoonLight.intensity, targetSunInt, still?1:dt*3);
+      blend(ambLight.color,ambient);
+      ambLight.intensity=1.4+.6*evening+.4*morning;
+      blend(sunMoonLight.color,sun);
+      sunMoonLight.intensity=2.4+2.4*evening-.3*morning;
 
       // Update Screen Canvas textures
       screenRenderers.renderMainScreen(Math.max(0,elapsed-metroStart));
@@ -1353,7 +1363,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       camera.aspect = w / h;
       path = deskPath(camera.aspect);
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio,w<900?1.25:1.5,Math.sqrt(2500000/(w*h))));
+      renderer.setPixelRatio(sceneRatio(w,h));
       renderer.setSize(w, h);
       lastState="";
     }
@@ -1370,6 +1380,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       film.load();
       lapMat.map=null;
       special?.dispose();
+      decor.dispose();
       motionTexture.dispose();
       poster.dispose();
       cancelAnimationFrame(animationFrameId);

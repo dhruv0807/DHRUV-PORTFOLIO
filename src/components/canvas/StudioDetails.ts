@@ -130,23 +130,6 @@ export function turned(profile: number[][]) {
   );
 }
 
-export function leafBlade() {
-  const blade = new T.PlaneGeometry(1, 1, 12, 24);
-  const p = blade.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) * 2,
-      v = p.getY(i) + 0.5;
-    const notch = 1 - 0.37 * Math.pow(Math.max(0, Math.sin(39 * v + u)), 8) * Math.pow(Math.abs(u), 3);
-    p.setXYZ(
-      i,
-      0.14 * u * Math.pow(Math.sin(Math.PI * v), 0.66) * notch,
-      (v - 0.5) * 0.4,
-      0.04 * Math.abs(u) - 0.12 * v * v,
-    );
-  }
-  blade.computeVertexNormals();
-  return blade;
-}
 
 export function glaze() {
   const geo = new T.TorusGeometry(0.038, 0.0168, 24, 96);

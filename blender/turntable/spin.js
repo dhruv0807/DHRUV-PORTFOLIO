@@ -57,17 +57,13 @@ body.traverse(m=>{
  else m.material=dark
 })
 body.position.z=.5
-const badge=document.createElement('canvas')
-badge.width=640;badge.height=460
-const ink=badge.getContext('2d')
-ink.fillStyle='#080812';ink.fillRect(0,0,640,460)
-ink.textAlign='center'
-ink.font='italic 900 131px Arial'
-const foil=ink.createLinearGradient(0,166,0,277)
-for(const [a,c] of [[0,'#8f9ba6'],[.31,'#ffffff'],[.5,'#656972'],[.56,'#f8f9ff'],[.84,'#b4c7de'],[1,'#fff']])foil.addColorStop(a,c)
-ink.fillStyle=foil;ink.fillText('DigiCam',320,269,601)
-ink.font='bold 19px monospace';ink.fillStyle='white';ink.fillText('D H R U V    /    0 1',320,329)
-const tex=new T.CanvasTexture(badge);tex.colorSpace=T.SRGBColorSpace
+// Fit the star field to the LCD without stretching the airship.
+const tex=await new T.TextureLoader().loadAsync('/blender/turntable/airship.png')
+tex.colorSpace=T.SRGBColorSpace
+tex.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy())
+const visibleWidth=(1.77/1.27)/(tex.image.width/tex.image.height)
+tex.repeat.x=visibleWidth
+tex.offset.x=(1-visibleWidth)/2
 const lcd=new T.Mesh(new T.PlaneGeometry(1.77,1.27),new T.MeshBasicMaterial({map:tex}))
 lcd.position.set(-.53,-.12,.064);body.add(lcd)
 // Tapered chrome fins around the camera, swept along curved spines.
